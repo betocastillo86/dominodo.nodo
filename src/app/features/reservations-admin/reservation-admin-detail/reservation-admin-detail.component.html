@@ -165,9 +165,7 @@
           <h3 class="card-title">Residente</h3>
         </div>
         <div class="card-body">
-          @if (residentLoading()) {
-            <app-spinner />
-          } @else if (residentName()) {
+          @if (residentName()) {
             <dl class="row mb-0">
               <dt class="col-5 text-secondary">Nombre</dt>
               <!-- This portal has no user detail screen; the apartment's

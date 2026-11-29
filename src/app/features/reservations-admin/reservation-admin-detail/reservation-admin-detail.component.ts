@@ -34,7 +34,6 @@ import {
   RESERVATION_PROOF_MAX_BYTES,
 } from '../../reservations/data-access/reservation-availability.models';
 import { RESERVATIONS_HELP } from '../data-access/help-text';
-import { ResidentInfo, ResidentInfoService } from '../data-access/resident-info.service';
 import {
   isImageProof,
   RESERVATION_STATUS_BADGE,
@@ -64,9 +63,10 @@ const URL_REFRESH_MARGIN_MS = 60_000;
  * block, no `paymentUploaded`, no `price`. So this screen rebuilds them —
  * the apartment with `GET /apartments/{id}` (needs `apartments.view`; falls
  * back to the raw id), the payment state from `paymentProofs`/`amountPaid`, and
- * the value from the area's policy. Resolving the resident's name/phone takes
- * one more call (`GET /users/{id}`, no permission needed). All three are one
- * request for one record — the LIST deliberately resolves nothing per row.
+ * the value from the area's policy. The holder and who registered it DO come
+ * resolved (`holder`, `createdByName`), so naming them needs no `users.view`.
+ * Both lookups are one request for one record — the LIST deliberately
+ * resolves nothing per row.
  */
 @Component({
   selector: 'app-reservation-admin-detail',
@@ -152,7 +152,6 @@ const URL_REFRESH_MARGIN_MS = 60_000;
 export class ReservationAdminDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(ReservationsAdminService);
-  private readonly residentInfo = inject(ResidentInfoService);
   private readonly apartments = inject(ApartmentOptionsService);
   private readonly amenities = inject(AmenityOptionsService);
   private readonly permissions = inject(PermissionStore);
@@ -165,14 +164,19 @@ export class ReservationAdminDetailComponent {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
-  readonly resident = signal<ResidentInfo | null>(null);
-  readonly residentLoading = signal(true);
+  /** The holder, resolved by the API; null when the user no longer resolves. */
+  readonly resident = computed(() => this.reservation()?.holder ?? null);
 
   /**
    * Who registered the booking, when that is NOT its holder — staff booking on
    * a resident's behalf (ADR-0028). Null otherwise, and the row stays out.
    */
-  readonly registeredBy = signal<string | null>(null);
+  readonly registeredBy = computed<string | null>(() => {
+    const r = this.reservation();
+    if (!r?.createdBy || r.createdBy === r.userId) return null;
+    // Shown even when the name does not resolve: that someone else booked it is the point.
+    return r.createdByName ? `${r.createdByName} (administración)` : 'La administración';
+  });
 
   readonly apartment = signal<ApartmentDetailDto | null>(null);
 
@@ -225,10 +229,7 @@ export class ReservationAdminDetailComponent {
     return apartment ? ['/apartments', apartment.id] : null;
   });
 
-  readonly residentName = computed(() => {
-    const r = this.resident();
-    return r ? `${r.firstName} ${r.lastName}`.trim() : null;
-  });
+  readonly residentName = computed(() => this.resident()?.fullName || null);
 
   /** The area's price, from the policy the detail carries. */
   readonly priceLabel = computed(() => {
@@ -492,8 +493,6 @@ export class ReservationAdminDetailComponent {
       next: (reservation) => {
         this.reservation.set(reservation);
         this.loading.set(false);
-        this.fetchResident(reservation.userId);
-        this.fetchRegisteredBy(reservation);
         this.fetchApartment(reservation.apartmentId);
         this.fetchAmenity(reservation.amenityId);
         this.loadPreviews(reservation.paymentProofs);
@@ -502,38 +501,6 @@ export class ReservationAdminDetailComponent {
         this.error.set(toMessage(error));
         this.loading.set(false);
       },
-    });
-  }
-
-  private fetchResident(userId: string): void {
-    this.residentLoading.set(true);
-    this.residentInfo.getById(userId).subscribe({
-      next: (resident) => {
-        this.resident.set(resident);
-        this.residentLoading.set(false);
-      },
-      // The booking itself is the important part; a failed resolve just leaves this card empty.
-      error: () => {
-        this.resident.set(null);
-        this.residentLoading.set(false);
-      },
-    });
-  }
-
-  private fetchRegisteredBy(reservation: ReservationDetailDto): void {
-    const author = reservation.createdBy;
-    if (!author || author === reservation.userId) {
-      this.registeredBy.set(null);
-      return;
-    }
-    // Shown even when the name does not resolve: that someone else booked it is the point.
-    this.registeredBy.set('La administración');
-    this.residentInfo.getById(author).subscribe({
-      next: (user) => {
-        const name = `${user.firstName} ${user.lastName}`.trim();
-        if (name) this.registeredBy.set(`${name} (administración)`);
-      },
-      error: () => undefined,
     });
   }
 

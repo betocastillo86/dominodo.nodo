@@ -152,6 +152,13 @@ export function isImageProof(proof: ReservationPaymentProofDto): boolean {
  * `ReservationDto` — see the file doc: the detail carries no `apartment`,
  * `price` or `paymentUploaded`.
  */
+/** `GET /reservations/{id}`'s `holder` block. */
+export interface ReservationHolderDto {
+  fullName: string;
+  phone: string;
+  email: string | null;
+}
+
 export interface ReservationDetailDto {
   id: string;
   tenantId: string;
@@ -159,12 +166,16 @@ export interface ReservationDetailDto {
   code: string;
   /** The holder: who sees it in `/reservations/mine` and can manage it. */
   userId: string;
+  /** The holder resolved by the API; null when the user no longer resolves. */
+  holder: ReservationHolderDto | null;
   /**
    * Who registered it (the audit interceptor's `CreatedBy`). Differs from
    * `userId` when staff booked on a resident's behalf (ADR-0028); null only on
    * a row written without a session.
    */
   createdBy: string | null;
+  /** `createdBy`'s name — only when it is NOT the holder, and only if it resolves. */
+  createdByName: string | null;
   apartmentId: string;
   startsAtUtc: string;
   endsAtUtc: string;
