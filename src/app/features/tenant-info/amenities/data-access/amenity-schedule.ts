@@ -21,6 +21,9 @@ import { AmenityOpeningHoursSlot, DayOfWeek } from './amenity.models';
  *   is mounted with `[allowHolidays]="false"` and that row never appears.
  * - **Seconds are added/removed.** `TimeOnly` serializes as `HH:mm:ss`, while
  *   `<input type="time">` and the envelope both work in `HH:mm`.
+ *
+ * A slot whose `closesAt` is not after `opensAt` closes the next day (ADR-0034);
+ * it maps to an overnight range as-is, no shape change on either side.
  */
 
 /** Holidays are absent on purpose — hence `Partial`, not a total record. */

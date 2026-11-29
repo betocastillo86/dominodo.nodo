@@ -77,6 +77,24 @@ export function formatInstantAsTimeOfDay(iso: string): string {
   return formatTimeOfDay(BOGOTA_HOUR_MINUTE.format(new Date(iso)));
 }
 
+/** `en-CA` renders `yyyy-MM-dd`, the shape of an availability day's `date`. */
+const BOGOTA_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' });
+
+/**
+ * A slot of `day` as `"11:00 p. m. – 1:00 a. m. (día siguiente)"`. The suffix
+ * marks the hours an overnight tramo runs past midnight, which still belong to
+ * the day it opened (ADR-0034 in `dominodo.api`). A slot ending exactly at
+ * midnight gets none.
+ */
+export function formatSlotWindow(
+  slot: { startsAtLocal: string; endsAtLocal: string; endsAtUtc: string },
+  day: string | null,
+): string {
+  const window = `${formatTimeOfDay(slot.startsAtLocal)} – ${formatTimeOfDay(slot.endsAtLocal)}`;
+  const lastInstant = new Date(new Date(slot.endsAtUtc).getTime() - 1);
+  return day && BOGOTA_DATE.format(lastInstant) !== day ? `${window} (día siguiente)` : window;
+}
+
 /**
  * `iso` + `hours`, as another instant. Used to work out when a plazo expressed
  * as a duration (the area's `paymentProofExpiryHours`) runs out for a booking

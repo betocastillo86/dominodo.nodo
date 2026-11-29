@@ -36,6 +36,7 @@ import {
   formatInstant,
   formatInstantAsTimeOfDay,
   formatLongDate,
+  formatSlotWindow,
   formatTimeOfDay,
 } from '../data-access/reservation-format';
 import {
@@ -882,6 +883,10 @@ export class ReservationAvailabilityComponent implements OnInit {
 
   formatTime(time: string): string {
     return formatTimeOfDay(time);
+  }
+
+  formatSlot(slot: AmenityAvailabilitySlot): string {
+    return formatSlotWindow(slot, this.selectedDate());
   }
 
   formatDate(isoDate: string): string {

@@ -21,11 +21,13 @@ import {
   formatRanges,
   formatSchedule,
   HOLIDAY_KEY,
+  isOvernight,
   isRangeValid,
   MAX_RANGES_PER_DAY,
   MAX_SERIALIZED_LENGTH,
-  overlappingIndexes,
+  overlappingRanges,
   parseSchedule,
+  rangeId,
   SCHEDULE_ENTRIES,
   ScheduleEntry,
   ScheduleKey,
@@ -87,6 +89,12 @@ export class ScheduleEditorComponent implements ControlValueAccessor, Validator 
    */
   readonly requireOpenDay = input(true);
 
+  /**
+   * Whether a range may close the next day ("21:00 a 01:00"). On for
+   * `Amenity.OpeningHours` (ADR-0034); off for the contact hours.
+   */
+  readonly allowOvernight = input(false);
+
   readonly holidayKey = HOLIDAY_KEY;
   readonly maxRangesPerDay = MAX_RANGES_PER_DAY;
 
@@ -110,6 +118,11 @@ export class ScheduleEditorComponent implements ControlValueAccessor, Validator 
 
   /** Human-readable preview of the current schedule, shown under the editor. */
   readonly preview = computed(() => formatSchedule(this.schedule()));
+
+  /** `rangeId`s of the ranges that collide with another one. */
+  private readonly overlaps = computed(() =>
+    overlappingRanges(this.schedule(), this.allowOvernight()),
+  );
 
   readonly openDayCount = computed(
     () => Object.values(this.schedule()).filter((ranges) => ranges?.length).length,
@@ -153,10 +166,10 @@ export class ScheduleEditorComponent implements ControlValueAccessor, Validator 
 
     for (const entry of this.visibleEntries()) {
       const ranges = this.schedule()[entry.key] ?? [];
-      if (ranges.some((range) => !isRangeValid(range))) {
+      if (ranges.some((range) => !isRangeValid(range, this.allowOvernight()))) {
         return { invalidRange: true };
       }
-      if (overlappingIndexes(ranges).size > 0) {
+      if (ranges.some((_, index) => this.overlaps().has(rangeId(entry.key, index)))) {
         return { overlappingRanges: true };
       }
     }
@@ -259,7 +272,15 @@ export class ScheduleEditorComponent implements ControlValueAccessor, Validator 
   isRangeInvalid(key: ScheduleKey, index: number): boolean {
     const range = this.rangesFor(key)[index];
     if (!range) return false;
-    return !isRangeValid(range) || overlappingIndexes(this.rangesFor(key)).has(index);
+    return (
+      !isRangeValid(range, this.allowOvernight()) || this.overlaps().has(rangeId(key, index))
+    );
+  }
+
+  /** A valid range that closes the next day — shown with a hint under its end time. */
+  isOvernightRange(key: ScheduleKey, index: number): boolean {
+    const range = this.rangesFor(key)[index];
+    return !!range && this.allowOvernight() && isRangeValid(range, true) && isOvernight(range);
   }
 
   markTouched(): void {

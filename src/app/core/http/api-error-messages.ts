@@ -286,8 +286,8 @@ export const API_ERROR_MESSAGES: Record<string, ApiErrorMessage> = {
     'El plazo de vencimiento de las reservas pendientes debe ser mayor que cero horas.',
   'ReservationPolicy.PriceInvalid': 'El precio debe ser mayor que cero.',
   'ReservationPolicy.PriceRequired': 'Indica el precio, porque el área exige pago.',
-  'ReservationPolicy.SlotInvalid': 'Cada horario debe cerrar después de abrir.',
-  'ReservationPolicy.SlotsOverlap': 'Hay dos horarios del mismo día que se cruzan.',
+  'ReservationPolicy.SlotInvalid': 'Un horario no puede abrir y cerrar a la misma hora.',
+  'ReservationPolicy.SlotsOverlap': 'Hay dos horarios que se cruzan, dentro de un día o con el día siguiente.',
   'ReservationPolicy.UsageRulesTooLong': (p) => tooLong('Las reglas de uso', p),
 
   // ── Reservations ───────────────────────────────────────────────────────────
@@ -326,7 +326,6 @@ export const API_ERROR_MESSAGES: Record<string, ApiErrorMessage> = {
   },
   'Reservation.CodeRequired': 'El código de la reserva es obligatorio.',
   'Reservation.CommentTooLong': (p) => tooLong('El comentario', p),
-  'Reservation.CrossesMidnight': 'La reserva no puede pasar de la medianoche.',
   'Reservation.DayAlreadyBooked': 'Esta área ya tiene una reserva ese día.',
   'Reservation.DeadlineNotReached': 'Todavía no ha vencido ningún plazo de esta reserva.',
   'Reservation.DurationNotWholeHours': 'La reserva debe durar un número exacto de horas.',

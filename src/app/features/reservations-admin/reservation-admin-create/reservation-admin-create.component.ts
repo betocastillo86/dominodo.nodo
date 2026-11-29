@@ -23,6 +23,7 @@ import type { AmenityAvailabilitySlot } from '../../reservations/data-access/res
 import {
   formatCurrencyCOP,
   formatLongDate,
+  formatSlotWindow,
   formatTimeOfDay,
 } from '../../reservations/data-access/reservation-format';
 import type {
@@ -53,7 +54,6 @@ const STALE_SLOT_CODES = [
   'Reservation.DurationNotWholeHours',
   'Reservation.DurationTooShort',
   'Reservation.DurationTooLong',
-  'Reservation.CrossesMidnight',
   'Reservation.OutsideOpeningHours',
 ];
 
@@ -123,6 +123,10 @@ export class ReservationAdminCreateComponent {
   readonly relationLabel = RELATION_LABEL;
   readonly unavailableReason = UNAVAILABLE_REASON;
   readonly formatTime = formatTimeOfDay;
+
+  formatSlot(slot: AmenityAvailabilitySlot): string {
+    return formatSlotWindow(slot, this.date());
+  }
 
   readonly form = new FormGroup({
     amenityId: new FormControl<string | null>(null, [Validators.required]),

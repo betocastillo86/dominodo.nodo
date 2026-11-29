@@ -89,8 +89,15 @@
 
           @if (showErrors() && isRangeInvalid(day.key, $index)) {
             <div class="text-danger small mb-2">
-              La hora de fin debe ser posterior a la de inicio y las franjas no pueden cruzarse.
+              @if (allowOvernight()) {
+                La hora de fin no puede ser igual a la de inicio y las franjas no pueden cruzarse,
+                tampoco con las del día siguiente.
+              } @else {
+                La hora de fin debe ser posterior a la de inicio y las franjas no pueden cruzarse.
+              }
             </div>
+          } @else if (isOvernightRange(day.key, $index)) {
+            <div class="text-secondary small mb-2">Cierra al día siguiente.</div>
           }
         }
 

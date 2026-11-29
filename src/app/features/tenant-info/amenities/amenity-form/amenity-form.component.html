@@ -356,13 +356,14 @@
           [showErrors]="submitted()"
           [allowHolidays]="false"
           [requireOpenDay]="false"
+          [allowOvernight]="true"
         />
         @if (submitted() && form.controls.schedules.invalid) {
           <div class="text-danger small mt-1">
             @if (form.controls.schedules.errors?.['overlappingRanges']) {
-              Hay franjas que se cruzan dentro de un mismo día.
+              Hay franjas que se cruzan, dentro de un día o con las del día siguiente.
             } @else {
-              Revisa las franjas marcadas: la hora de fin debe ser posterior a la de inicio.
+              Revisa las franjas marcadas: la hora de fin no puede ser igual a la de inicio.
             }
           </div>
         }

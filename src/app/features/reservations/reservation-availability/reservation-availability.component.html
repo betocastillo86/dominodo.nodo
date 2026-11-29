@@ -239,7 +239,7 @@
                             @if (isSelected(slot)) {
                               <tabler-icon name="check" class="me-1"></tabler-icon>
                             }
-                            {{ formatTime(slot.startsAtLocal) }} – {{ formatTime(slot.endsAtLocal) }}
+                            {{ formatSlot(slot) }}
                           </button>
                         }
                       </div>
@@ -259,8 +259,7 @@
                             class="btn btn-primary book-btn"
                             (click)="openConfirm(confirmTpl)"
                           >
-                            Reservar {{ formatTime(slot.startsAtLocal) }} –
-                            {{ formatTime(slot.endsAtLocal) }}
+                            Reservar {{ formatSlot(slot) }}
                           </button>
                         </div>
                       }
@@ -377,7 +376,7 @@
 
           <dt class="col-4 text-secondary fw-normal">Horario</dt>
           <dd class="col-8 mb-0">
-            {{ formatTime(slot.startsAtLocal) }} – {{ formatTime(slot.endsAtLocal) }}
+            {{ formatSlot(slot) }}
           </dd>
         </dl>
 

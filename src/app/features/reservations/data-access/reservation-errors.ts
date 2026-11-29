@@ -106,7 +106,6 @@ const WINDOW_CODES = [
   'Reservation.DurationNotWholeHours',
   'Reservation.DurationTooShort',
   'Reservation.DurationTooLong',
-  'Reservation.CrossesMidnight',
   'Reservation.OutsideOpeningHours',
 ];
 

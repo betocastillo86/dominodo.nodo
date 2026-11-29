@@ -144,7 +144,7 @@
                 [title]="slot.reason ? unavailableReason[slot.reason] : ''"
                 (click)="selectSlot(slot)"
               >
-                {{ formatTime(slot.startsAtLocal) }} – {{ formatTime(slot.endsAtLocal) }}
+                {{ formatSlot(slot) }}
               </button>
             }
           </div>
