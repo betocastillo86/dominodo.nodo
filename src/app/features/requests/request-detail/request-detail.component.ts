@@ -2,15 +2,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   signal,
   TemplateRef,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin, Observable, of } from 'rxjs';
-import { catchError, finalize, map, tap } from 'rxjs/operators';
+import { catchError, finalize, map, switchMap, tap } from 'rxjs/operators';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TablerIconComponent } from 'angular-tabler-icons';
 
@@ -21,7 +23,7 @@ import { NotificationService } from '../../../core/notifications/notification.se
 import { toMessage } from '../../../core/http/problem-details';
 
 import { APARTMENTS_VIEW } from '../../apartments/data-access/apartment.permissions';
-import { RequestsService } from '../data-access/requests.service';
+import { CommentImageUploadError, RequestsService } from '../data-access/requests.service';
 import { CategoriesLookupService, RequestCategoryDto } from '../data-access/categories-lookup.service';
 import {
   ALLOWED_TRANSITIONS,
@@ -43,6 +45,7 @@ import {
   UPDATE_TYPE_BADGE,
   UPDATE_TYPE_LABEL,
 } from '../data-access/request.models';
+import { CommentImagePicker } from './comment-image-picker';
 
 type DetailTab = 'info' | 'history';
 
@@ -62,6 +65,7 @@ const URL_REFRESH_MARGIN_MS = 60_000;
   selector: 'app-request-detail',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
     TablerIconComponent,
@@ -96,6 +100,27 @@ const URL_REFRESH_MARGIN_MS = 60_000;
       .attachment-preview:hover {
         opacity: 0.8;
       }
+      /* Image attached to a timeline comment (ADR-0033). */
+      .comment-image {
+        height: 6rem;
+        max-width: 12rem;
+        border-radius: var(--tblr-border-radius);
+        object-fit: cover;
+        background-color: var(--tblr-bg-surface-tertiary);
+        cursor: pointer;
+      }
+      .comment-image:hover {
+        opacity: 0.8;
+      }
+      .comment-image--empty {
+        width: 6rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--tblr-secondary);
+        cursor: default;
+      }
+
       .attachment-preview--empty {
         display: inline-flex;
         align-items: center;
@@ -214,6 +239,15 @@ export class RequestDetailComponent {
     () => this.imageAttachments()[this.viewerIndex()] ?? null,
   );
 
+  /** updateId → the images that hang from that comment, shown inline in the timeline. */
+  private readonly updateImages = computed<Record<string, RequestAttachmentDto[]>>(() => {
+    const byUpdate: Record<string, RequestAttachmentDto[]> = {};
+    for (const a of this.imageAttachments()) {
+      if (a.requestUpdateId) (byUpdate[a.requestUpdateId] ??= []).push(a);
+    }
+    return byUpdate;
+  });
+
   // ── Permissions ───────────────────────────────────────────────────────────
   readonly canEdit = computed(() => this.permissions.has('requests.edit'));
 
@@ -290,6 +324,8 @@ export class RequestDetailComponent {
 
   // ── Status change (via modal triggered from the steps) ────────────────────
   readonly statusNoteControl = new FormControl<string>('', { nonNullable: true });
+  /** Optional image for the status change; it lands on the linked comment (ADR-0033 §2). */
+  readonly statusImage = new CommentImagePicker();
 
   // ── Comment form ──────────────────────────────────────────────────────────
   // Every update posted from here is a plain comment — the type selector was
@@ -301,9 +337,15 @@ export class RequestDetailComponent {
     }),
     isInternal: new FormControl<boolean>(false, { nonNullable: true }),
   });
+  /** Optional image for the comment — staff only, the API answers 403 otherwise. */
+  readonly commentImage = new CommentImagePicker();
 
   constructor() {
     this.load();
+    inject(DestroyRef).onDestroy(() => {
+      this.commentImage.clear();
+      this.statusImage.clear();
+    });
   }
 
   private load(): void {
@@ -371,6 +413,7 @@ export class RequestDetailComponent {
     if (!this.isClickableStatus(target) || this.statusSaving()) return;
     this.pendingStatus.set(target);
     this.statusNoteControl.setValue('');
+    this.statusImage.clear();
     this.modal.open(tpl).result.then(
       () => this.changeStatus(target),
       () => this.pendingStatus.set(null),
@@ -384,22 +427,24 @@ export class RequestDetailComponent {
     this.statusSaving.set(true);
     const note = this.statusNoteControl.value.trim() || null;
 
-    this.service
-      .changeStatus(d.id, newStatus, note)
-      .pipe(finalize(() => {
-        this.statusSaving.set(false);
-        this.pendingStatus.set(null);
-      }))
+    this.statusImage
+      .attachments((file) => this.service.uploadCommentImage(d.id, file))
+      .pipe(
+        switchMap((attachments) => this.service.changeStatus(d.id, newStatus, note, attachments)),
+        finalize(() => {
+          this.statusSaving.set(false);
+          this.pendingStatus.set(null);
+        }),
+      )
       .subscribe({
         next: () => {
           this.notifications.success(`Estado cambiado a «${STATUS_LABEL[newStatus]}».`);
+          this.statusImage.clear();
           this.detail.update((prev) => (prev ? { ...prev, status: newStatus } : prev));
-          // Reload to pick up the new status-history entry.
-          this.service.getById(d.id).subscribe({
-            next: (refreshed) => this.detail.set(refreshed),
-          });
+          // Reload to pick up the new status-history entry (and the linked comment).
+          this.refresh(d.id);
         },
-        error: (err: HttpErrorResponse) => this.notifications.error(toMessage(err)),
+        error: (err: unknown) => this.notifications.error(this.saveErrorMessage(err)),
       });
   }
 
@@ -411,20 +456,51 @@ export class RequestDetailComponent {
     this.addingComment.set(true);
     const { body, isInternal } = this.commentForm.getRawValue();
 
-    this.service
-      .addUpdate(d.id, { type: 'Comment', body, isInternal })
-      .pipe(finalize(() => this.addingComment.set(false)))
+    // The image travels inside the same command, so the resident's notice never
+    // outruns it (ADR-0033). Omitted when there is none: a participant without
+    // requests.edit gets 403 for sending the field at all.
+    this.commentImage
+      .attachments((file) => this.service.uploadCommentImage(d.id, file))
+      .pipe(
+        switchMap((attachments) =>
+          this.service.addUpdate(d.id, {
+            type: 'Comment',
+            body,
+            isInternal,
+            ...(attachments.length > 0 ? { attachments } : {}),
+          }),
+        ),
+        finalize(() => this.addingComment.set(false)),
+      )
       .subscribe({
         next: () => {
           this.notifications.success('Respuesta agregada.');
           this.commentForm.reset({ body: '', isInternal: false });
+          this.commentImage.clear();
           // Reload full detail to pick up the new update entry.
-          this.service.getById(d.id).subscribe({
-            next: (refreshed) => this.detail.set(refreshed),
-          });
+          this.refresh(d.id);
         },
-        error: (err: HttpErrorResponse) => this.notifications.error(toMessage(err)),
+        error: (err: unknown) => this.notifications.error(this.saveErrorMessage(err)),
       });
+  }
+
+  /** Re-read the detail after a write, minting previews for any new image. */
+  private refresh(id: string): void {
+    this.service.getById(id).subscribe({
+      next: (refreshed) => {
+        this.detail.set(refreshed);
+        this.loadPreviews(refreshed.attachments);
+      },
+    });
+  }
+
+  private saveErrorMessage(err: unknown): string {
+    if (err instanceof CommentImageUploadError) {
+      return 'No pudimos subir la imagen. Verifica tu conexión e inténtalo de nuevo.';
+    }
+    return err instanceof HttpErrorResponse
+      ? toMessage(err)
+      : 'No pudimos guardar el cambio. Inténtalo de nuevo en un momento.';
   }
 
   downloadAttachment(attachmentId: string): void {
@@ -445,6 +521,11 @@ export class RequestDetailComponent {
 
   isImage(attachment: RequestAttachmentDto): boolean {
     return isImageAttachment(attachment);
+  }
+
+  /** Images attached to one timeline comment. */
+  imagesOf(updateId: string): RequestAttachmentDto[] {
+    return this.updateImages()[updateId] ?? [];
   }
 
   /** Signed URL for an attachment, or null while it is still being minted. */

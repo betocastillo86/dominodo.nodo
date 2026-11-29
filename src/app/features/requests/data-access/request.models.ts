@@ -207,7 +207,40 @@ export interface AddRequestUpdateBody {
   type: RequestUpdateType;
   body: string | null;
   isInternal: boolean;
+  /** Staff only (else 403): images already PUT through the upload URL (ADR-0033). */
+  attachments?: CommentAttachmentBody[];
 }
+
+/**
+ * A file already uploaded through `POST /requests/{id}/attachments/upload-url`,
+ * sent INSIDE the command that creates the comment so both commit together and
+ * the resident's WhatsApp notice carries the image (API ADR-0033).
+ */
+export interface CommentAttachmentBody {
+  key: string;
+  fileName: string;
+  contentType: string;
+}
+
+/** Body of `POST /requests/{id}/attachments/upload-url`. */
+export interface CreateAttachmentUploadUrlBody {
+  fileName: string;
+  contentType: string;
+}
+
+/** `RequestAttachmentUploadTicketDto`: a 15-minute PRIVATE write URL plus the key to send back. */
+export interface RequestAttachmentUploadTicketDto {
+  uploadUrl: string;
+  key: string;
+}
+
+/** The only formats a comment image may use: the two WhatsApp accepts as media. */
+export const COMMENT_IMAGE_CONTENT_TYPES: readonly string[] = ['image/jpeg', 'image/png'];
+/**
+ * Client-side cap only; the API never sees the bytes. 5 MB is WhatsApp's own
+ * media limit — a bigger image would be dropped from the resident's notice.
+ */
+export const COMMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 export interface AttachmentDownloadUrlDto {
   url: string;

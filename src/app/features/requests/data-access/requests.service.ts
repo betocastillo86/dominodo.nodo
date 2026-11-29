@@ -1,15 +1,20 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { forkJoin, Observable } from 'rxjs';
+import { forkJoin, Observable, throwError } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
+import { TenantFilesService } from '../../../core/files/tenant-files.service';
 import { toMessage } from '../../../core/http/problem-details';
 import { PagedResult } from '../../../core/models/paged-result';
 import {
   AddRequestUpdateBody,
   AttachmentDownloadUrlDto,
   BOARD_STATUSES,
+  CommentAttachmentBody,
   compareByPriorityThenDate,
+  CreateAttachmentUploadUrlBody,
   RequestDetailDto,
+  RequestAttachmentUploadTicketDto,
   RequestDto,
   RequestPriority,
   RequestSort,
@@ -18,6 +23,9 @@ import {
 } from './request.models';
 
 const BOARD_PAGE_SIZE = 50;
+
+/** The blob PUT of a comment image failed — there is no ProblemDetails to translate. */
+export class CommentImageUploadError extends Error {}
 
 /**
  * Data-access for the Requests (PQRS) module. List state lives here as signals;
@@ -28,6 +36,7 @@ const BOARD_PAGE_SIZE = 50;
 @Injectable({ providedIn: 'root' })
 export class RequestsService {
   private readonly http = inject(HttpClient);
+  private readonly files = inject(TenantFilesService);
   private readonly base = `${environment.apiBaseUrl}/requests`;
 
   // ── List view ────────────────────────────────────────────────────────────
@@ -183,9 +192,37 @@ export class RequestsService {
     return this.http.put<void>(`${this.base}/${id}`, body);
   }
 
-  /** Persist a lifecycle status change (`PUT /requests/{id}/status`, requires requests.edit). */
-  changeStatus(id: string, status: RequestStatus, note: string | null = null): Observable<void> {
-    return this.http.put<void>(`${this.base}/${id}/status`, { status, note });
+  /**
+   * Persist a lifecycle status change (`PUT /requests/{id}/status`, requires requests.edit).
+   * An image creates the linked comment even without a note (ADR-0033 §2).
+   */
+  changeStatus(
+    id: string,
+    status: RequestStatus,
+    note: string | null = null,
+    attachments: CommentAttachmentBody[] = [],
+  ): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/status`, { status, note, attachments });
+  }
+
+  /**
+   * Upload a comment image straight to Blob (`attachments/upload-url` + PUT) and
+   * resolve to the descriptor the comment/status command adopts. The bytes PUT
+   * fails without a ProblemDetails behind it, so it surfaces as
+   * {@link CommentImageUploadError}.
+   */
+  uploadCommentImage(requestId: string, file: File): Observable<CommentAttachmentBody> {
+    const body: CreateAttachmentUploadUrlBody = { fileName: file.name, contentType: file.type };
+    return this.http
+      .post<RequestAttachmentUploadTicketDto>(`${this.base}/${requestId}/attachments/upload-url`, body)
+      .pipe(
+        switchMap((ticket) =>
+          this.files.upload(ticket.uploadUrl, file, file.type).pipe(
+            map((): CommentAttachmentBody => ({ key: ticket.key, ...body })),
+            catchError(() => throwError(() => new CommentImageUploadError())),
+          ),
+        ),
+      );
   }
 
   /** Add a timeline entry (`POST /requests/{id}/updates`). */

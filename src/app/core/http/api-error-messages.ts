@@ -196,6 +196,8 @@ export const API_ERROR_MESSAGES: Record<string, ApiErrorMessage> = {
   ...attachmentMessages('RequestAttachment'),
   'RequestAttachment.KeyMismatch': 'El archivo no corresponde a esta solicitud. Súbelo de nuevo.',
   'RequestAttachment.NotFound': 'El adjunto no existe.',
+  'RequestAttachment.NotUploaded': 'La imagen no terminó de subirse. Adjúntala de nuevo.',
+  'RequestAttachment.TooLarge': 'La imagen no puede superar los 5 MB.',
   'RequestAttachment.UpdateNotFound': 'La actualización indicada no pertenece a esta solicitud.',
   'RequestCategory.AlreadyActive': 'La categoría ya está activa.',
   'RequestCategory.AlreadyInactive': 'La categoría ya está inactiva.',

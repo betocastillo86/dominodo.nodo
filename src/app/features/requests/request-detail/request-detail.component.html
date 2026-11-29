@@ -253,6 +253,37 @@
                             @if (upd.body) {
                               <p class="mb-0 small" style="white-space: pre-wrap">{{ upd.body }}</p>
                             }
+                            @let images = imagesOf(upd.id);
+                            @if (images.length > 0) {
+                              <div class="d-flex flex-wrap gap-2 mt-2">
+                                @for (img of images; track img.id) {
+                                  @if (previewUrl(img.id); as url) {
+                                    @if (isBrokenPreview(img.id)) {
+                                      <span class="comment-image comment-image--empty" [title]="img.fileName">
+                                        <tabler-icon name="photo" />
+                                      </span>
+                                    } @else {
+                                      <img
+                                        class="comment-image"
+                                        [src]="url"
+                                        [alt]="img.fileName"
+                                        [title]="'Ver ' + img.fileName"
+                                        (click)="openViewer(img, viewerTpl)"
+                                        (error)="onPreviewError(img.id)"
+                                      />
+                                    }
+                                  } @else {
+                                    <span class="comment-image comment-image--empty">
+                                      @if (previewsLoading()) {
+                                        <span class="spinner-border spinner-border-sm"></span>
+                                      } @else {
+                                        <tabler-icon name="photo" />
+                                      }
+                                    </span>
+                                  }
+                                }
+                              </div>
+                            }
                           </div>
                         </div>
                       </div>
@@ -295,6 +326,12 @@
                         <div class="invalid-feedback">El mensaje es requerido.</div>
                       </div>
                       @if (canEdit()) {
+                        <div class="col-12">
+                          <ng-container
+                            [ngTemplateOutlet]="imagePickerTpl"
+                            [ngTemplateOutletContext]="{ $implicit: commentImage, inputId: 'comment-image', disabled: addingComment() }"
+                          />
+                        </div>
                         <div class="col-12">
                           <label class="form-check mb-0">
                             <input type="checkbox" class="form-check-input" formControlName="isInternal" />
@@ -581,11 +618,53 @@
       rows="3"
       placeholder="Describe el motivo del cambio de estado…"
     ></textarea>
+    <div class="mt-3">
+      <ng-container
+        [ngTemplateOutlet]="imagePickerTpl"
+        [ngTemplateOutletContext]="{ $implicit: statusImage, inputId: 'status-image', disabled: false }"
+      />
+    </div>
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-link link-secondary" (click)="modal.dismiss()">Cancelar</button>
     <button type="button" class="btn btn-primary" (click)="modal.close()">Confirmar cambio</button>
   </div>
+</ng-template>
+
+<!-- ── Selector de imagen (respuesta y cambio de estado, ADR-0033) ─────────── -->
+<ng-template #imagePickerTpl let-picker let-inputId="inputId" let-disabled="disabled">
+  <label class="form-label" [for]="inputId">Imagen <span class="text-secondary">(opcional)</span></label>
+  @if (picker.preview(); as preview) {
+    <div class="d-flex align-items-center gap-2 border rounded p-2">
+      <img [src]="preview" alt="Imagen adjunta" class="rounded" style="height: 4rem; width: 4rem; object-fit: cover" />
+      <span class="text-truncate flex-grow-1 small">{{ picker.file()?.name }}</span>
+      <button
+        type="button"
+        class="btn btn-icon btn-sm btn-ghost-secondary"
+        aria-label="Quitar la imagen"
+        title="Quitar"
+        [disabled]="disabled"
+        (click)="picker.clear()"
+      >
+        <tabler-icon name="x" />
+      </button>
+    </div>
+  } @else {
+    <input
+      [id]="inputId"
+      type="file"
+      class="form-control"
+      [accept]="picker.accept"
+      [disabled]="disabled"
+      (change)="picker.select($event)"
+    />
+  }
+  @if (picker.error(); as message) {
+    <div class="text-danger small mt-1">{{ message }}</div>
+  }
+  <small class="form-hint">
+    JPG o PNG de hasta {{ picker.maxLabel }}. El residente la recibe junto con el mensaje.
+  </small>
 </ng-template>
 
 <!-- ── MODAL: visor de imágenes adjuntas ──────────────────────────────────── -->
