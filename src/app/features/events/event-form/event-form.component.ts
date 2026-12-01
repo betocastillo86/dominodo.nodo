@@ -44,7 +44,7 @@ import {
 } from '../data-access/event.models';
 import { EventImageUploadError, EventsService } from '../data-access/events.service';
 
-type FormMode = 'create' | 'edit';
+type FormMode = 'create' | 'edit' | 'duplicate';
 
 /** Which control a domain error code points at, so it shows under that field. */
 const CODE_TO_CONTROL: Record<string, string> = {
@@ -75,9 +75,14 @@ function visibleTextValidator(control: AbstractControl): ValidationErrors | null
 }
 
 /**
- * Create/edit form for a community event (ADR-0035) — one component for both
- * modes. The enabled state is NOT part of an edit (it has its own endpoints,
+ * Create/edit form for a community event (ADR-0035) — one component for every
+ * mode. The enabled state is NOT part of an edit (it has its own endpoints,
  * driven from the detail); on create it picks "publicar" vs "borrador".
+ *
+ * `duplicate` (`/events/:id/duplicate`) is a create prefilled from another
+ * event: every field is copied, dates included, for the administrator to
+ * change before saving. Its image is copied into a new blob rather than
+ * sharing the key — see `EventsService.copyImage`.
  *
  * Business rule mirrored from the API: paying implies confirming
  * (`RequiresPayment ⇒ RequiresConfirmation`), so ticking payment ticks and locks
@@ -132,6 +137,9 @@ export class EventFormComponent implements OnInit {
   readonly imageMaxLabel = `${EVENT_IMAGE_MAX_BYTES / (1024 * 1024)} MB`;
 
   readonly isEdit = computed(() => this.mode === 'edit');
+  readonly isDuplicate = computed(() => this.mode === 'duplicate');
+  /** Name of the event being duplicated, for the notice on top of the form. */
+  readonly sourceName = signal<string | null>(null);
 
   readonly form = this.fb.group(
     {
@@ -174,13 +182,14 @@ export class EventFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.mode = this.id ? 'edit' : 'create';
+    const duplicating = this.route.snapshot.url.some((segment) => segment.path === 'duplicate');
+    this.mode = !this.id ? 'create' : duplicating ? 'duplicate' : 'edit';
 
     this.form.controls.requiresPayment.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((paid) => this.applyPaymentRules(paid));
 
-    if (this.mode === 'edit') this.fetch();
+    if (this.mode !== 'create') this.fetch();
   }
 
   /** Payment ⇒ confirmation (locked on), and both prices become mandatory. */
@@ -271,14 +280,14 @@ export class EventFormComponent implements OnInit {
 
     this.saving.set(true);
     const request: Observable<unknown> =
-      this.mode === 'create'
-        ? this.service.create({ ...body, enabled: raw.enabled } satisfies CreateEventRequest)
-        : this.service.update(this.id, body);
+      this.mode === 'edit'
+        ? this.service.update(this.id, body)
+        : this.service.create({ ...body, enabled: raw.enabled } satisfies CreateEventRequest);
 
     request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (result) => {
-        this.notifications.success(this.mode === 'create' ? 'Evento creado.' : 'Evento actualizado.');
-        const target = this.mode === 'create' ? (result as EventDetail).id : this.id;
+        this.notifications.success(this.mode === 'edit' ? 'Evento actualizado.' : 'Evento creado.');
+        const target = this.mode === 'edit' ? this.id : (result as EventDetail).id;
         void this.router.navigate(['/events', target]);
       },
       error: (error: HttpErrorResponse) => this.onSaveError(error),
@@ -345,7 +354,29 @@ export class EventFormComponent implements OnInit {
       registrationClosesAt: toDatetimeLocal(event.registrationClosesAtUtc),
     });
     this.applyPaymentRules(event.requiresPayment);
+
+    if (this.mode === 'duplicate') {
+      this.sourceName.set(event.name);
+      if (event.imageUrl) this.copyImage(event.imageUrl);
+      return;
+    }
     this.imageKey.set(event.imageKey);
     this.imageUrl.set(event.imageUrl);
+  }
+
+  /** Same spinner and save block as a picked image; a failure only asks for the image again. */
+  private copyImage(imageUrl: string): void {
+    this.uploadingImage.set(true);
+    this.service
+      .copyImage(imageUrl)
+      .pipe(finalize(() => this.uploadingImage.set(false)))
+      .subscribe({
+        next: (ticket) => {
+          this.imageKey.set(ticket.key);
+          this.imageUrl.set(ticket.url);
+        },
+        error: () =>
+          this.imageError.set('No pudimos copiar la imagen del evento original. Súbela de nuevo si la necesitas.'),
+      });
   }
 }

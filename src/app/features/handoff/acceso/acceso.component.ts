@@ -15,7 +15,7 @@ type AccesoState = 'redeeming' | 'redirecting' | 'error';
  * copied into the next URL, which is the entire reason the redeem is a POST
  * fired from here (ADR-0017).
  */
-const FORWARDED_PARAMS = ['amenityId', 'date', 'time'] as const;
+const FORWARDED_PARAMS = ['amenityId', 'date', 'time', 'eventId', 'people'] as const;
 
 /**
  * Landing page for a Domi handoff link (ADR-0017): `/acceso?t=<ticket>`. The
@@ -27,10 +27,11 @@ const FORWARDED_PARAMS = ['amenityId', 'date', 'time'] as const;
  * No shell: a resident reaching this almost never has (or needs) a portal
  * account, and this route is never reachable from the app's own navigation.
  *
- * `amenityId`, `date` and `time` are optional extra query params the API never
- * puts in the link (it only ever mints `/acceso?t=…`, ADR-0017 §3) — Domi
- * appends them itself once the chat has settled which area the resident wants
- * and, often, which day and hour. This component forwards them verbatim to
+ * `amenityId`, `date` and `time` (a reservation) and `eventId`, `people` (an
+ * event registration) are optional extra query params the API never puts in the
+ * link (it only ever mints `/acceso?t=…`, ADR-0017 §3) — Domi appends them
+ * itself once the chat has settled which area or event the resident wants and,
+ * often, which day and hour or how many people. This component forwards them verbatim to
  * wherever the redeemed `purpose` lands; interpreting them is that screen's
  * job, not this one's.
  */

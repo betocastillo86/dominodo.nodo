@@ -7,6 +7,7 @@ import { toMessage } from '../../../core/http/problem-details';
 import { PagedResult } from '../../../core/models/paged-result';
 import {
   CreateEventRequest,
+  EVENT_IMAGE_CONTENT_TYPES,
   EventDetail,
   EventFilters,
   EventImageUploadTicket,
@@ -133,6 +134,24 @@ export class EventsService {
           ),
         ),
       );
+  }
+
+  /**
+   * Copies a published event image into a NEW blob and returns its ticket.
+   * Never reuse another event's key: replacing or removing the image of either
+   * event deletes the blob (`WhenCommunityEventImageChanged_NormalizeImage`),
+   * which would break the other's. The public container allows GET from the
+   * browser, and both interceptors skip non-API hosts.
+   */
+  copyImage(imageUrl: string): Observable<EventImageUploadTicket> {
+    return this.http.get(imageUrl, { responseType: 'blob' }).pipe(
+      catchError(() => throwError(() => new EventImageUploadError())),
+      mergeMap((blob) =>
+        EVENT_IMAGE_CONTENT_TYPES.includes(blob.type)
+          ? this.uploadImage(new File([blob], 'evento', { type: blob.type }))
+          : throwError(() => new EventImageUploadError()),
+      ),
+    );
   }
 
   private loadTaken(items: EventListItem[]): void {

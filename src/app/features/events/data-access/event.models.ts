@@ -149,10 +149,33 @@ export interface EventRegistration {
   updatedAtUtc: string | null;
 }
 
+/**
+ * `GET /event-registrations/{id}` and the 201 of `POST /events/{id}/registrations`
+ * (EventRegistrationDetailDto): the row plus the holder's name and the review
+ * and cancellation blocks.
+ */
+export interface EventRegistrationDetail extends EventRegistration {
+  holderName: string | null;
+  reviewedBy: string | null;
+  reviewedAtUtc: string | null;
+  reviewComment: string | null;
+  cancelledBy: string | null;
+  cancelledAtUtc: string | null;
+}
+
 export interface CreateEventRegistrationRequest {
   attendees: Attendee[];
   apartmentId: string;
   onBehalfOfUserId: string;
+}
+
+/**
+ * Body of `POST /events/{id}/registrations` from a resident (handoff session):
+ * the API takes the apartment the caller inhabits, so there is no apartment or
+ * holder to name (ADR-0035 §4).
+ */
+export interface ResidentEventRegistrationRequest {
+  attendees: Attendee[];
 }
 
 export interface UpdateEventRegistrationRequest {

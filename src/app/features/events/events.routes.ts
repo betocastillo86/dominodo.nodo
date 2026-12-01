@@ -15,6 +15,13 @@ export const eventsRoutes: Routes = [
     loadComponent: () =>
       import('./event-form/event-form.component').then((m) => m.EventFormComponent),
   },
+  // A new event prefilled from `:id` — a create, so it needs events.create.
+  {
+    path: ':id/duplicate',
+    canActivate: [permissionGuard(EVENTS_CREATE)],
+    loadComponent: () =>
+      import('./event-form/event-form.component').then((m) => m.EventFormComponent),
+  },
   {
     path: ':id/edit',
     canActivate: [permissionGuard(EVENTS_EDIT)],

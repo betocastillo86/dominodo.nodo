@@ -411,9 +411,10 @@ job is narrow: redeem the ticket, land on the right page, stay isolated from the
 - `GET /acceso` authenticates nothing; it only reads `t`. `AccesoComponent` fires the real exchange —
   `POST /auth/handoff/redeem` — and routes on the `purpose` the response carries, via
   `HANDOFF_PURPOSE_ROUTES` (the nodo owns this table, not the API).
-- `/acceso` also accepts an optional `?amenityId=` — a param the API's minted link never carries (it
-  only ever builds `/acceso?t=…`, ADR-0017 §3); Domi appends it itself once it has resolved which area
-  the resident wants, and `AccesoComponent` forwards it verbatim as a query param on the landing route.
+- `/acceso` also accepts optional context params — `amenityId`/`date`/`time` for a booking,
+  `eventId`/`people` for an event registration — that the API's minted link never carries (it only
+  ever builds `/acceso?t=…`, ADR-0017 §3); Domi appends them itself once it has resolved what the
+  resident wants, and `AccesoComponent` forwards an allowlist of them verbatim to the landing route.
 - The redeemed token lives in `HandoffStore`, backed by `sessionStorage` under its own key — never
   `AuthStore`'s `localStorage` key. Both sessions can exist in the same browser (same origin), so they
   are separated **per request, not per tab**: a call is authenticated as the handoff session only when
@@ -436,7 +437,7 @@ job is narrow: redeem the ticket, land on the right page, stay isolated from the
 
 This app serves **two audiences on one codebase**, and they do not share a device. The portal (every
 route under the shell) is an administrator at a desk. The **resident surface** — `/acceso`, `/reservas`,
-and anything else a handoff session reaches — is someone who just tapped a link in a WhatsApp chat on
+`/eventos`, and anything else a handoff session reaches — is someone who just tapped a link in a WhatsApp chat on
 their phone. Build and verify that surface at **360px first**; a wide screen is the afterthought, not
 the baseline.
 
@@ -536,6 +537,29 @@ One known gap: a resident with **two or more active residencies** must send an `
 endpoint reachable from a handoff session lists their apartments — `GET /auth/current` carries
 memberships, not residencies. That case comes back as `Reservation.ApartmentAmbiguous` and is shown as
 "escríbele a la administración".
+
+### 5.4 Registering for an event (API ADR-0035, Domi ADR-0022)
+
+`/eventos?eventId=…[&people=N]`, behind `handoffGuard('event-registration')`. Domi registers one person
+in the chat; whenever a **list of names** is involved it hands off here. One page: the event (name,
+date/time, place — deliberately nothing more), a row per attendee, and one big button.
+
+- **One link, two cases, decided by the read — not by the link.** `GET /events/{id}` carries
+  `myRegistration`, the live registration of the resident's apartment. None → *Inscribirse*, the first
+  row prefilled with the resident's name from `GET /auth/current` (editable; failing that read only
+  leaves the row empty). Held by the resident → its attendees (`GET /event-registrations/{id}`) and
+  *Actualizar inscritos* (`PUT`). Held by a housemate → read-only: the API lets only the holder edit.
+- **`people=N` opens N rows**, clamped to `min(maxPeoplePerApartment, remainingCapacity + own people,
+  100)`; the same cap disables *Agregar otra persona*. A malformed value is ignored.
+- **No cancel here** — at least one row always remains, and cancelling is Domi's
+  (`cancel_event_registration`). The *Invitado* checkbox appears only when the event charges different
+  resident and guest prices, the only case where the API gives it weight.
+- **Status after saving is read, not guessed.** `POST` returns the registration; a `PUT` is `204`, so it
+  is re-read. A holder adding people to a `Confirmed` registration of an event that requires
+  confirmation sends it back to `Pending` — the page says so before the tap.
+- Errors map to resident copy in `features/event-registration/data-access/event-registration-errors.ts`;
+  the ones that mean the screen is stale (closed, a housemate registered first, rejected meanwhile)
+  reload the event and show the message on the refreshed screen.
 
 ### Opening hours (`schedules`)
 

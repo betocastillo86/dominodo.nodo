@@ -74,7 +74,7 @@ resolved from the **domain**. Full design: `docs/architecture.md`.
 - **UI copy in Spanish**; code, identifiers, comments, and docs in English.
 - Every `<tabler-icon name="x">` needs its `IconX` registered in `app.config.ts` — else it renders blank.
 
-## The resident surface is mobile-first (read before touching `/acceso` or `/reservas`)
+## The resident surface is mobile-first (read before touching `/acceso`, `/reservas` or `/eventos`)
 Two audiences, one codebase. The portal (shell routes) is an **administrator at a desk**. Everything a
 **handoff session** reaches is a resident who just tapped a WhatsApp link **on their phone**, inside
 WhatsApp's own in-app WebView. For that surface: design and verify at **360px first**, 44px minimum
@@ -83,7 +83,8 @@ for the phone with `order-lg-*` restoring the desktop, feedback visible without 
 requests (mobile data). Never move the handoff session to `localStorage` to survive a WebView switch —
 ADR-0017 forbids it; the resident re-taps the link, whose ticket is reusable for its whole TTL.
 Full reasoning and the in-app-browser gotchas: `docs/architecture.md` §5.2; the booking flow itself
-(one slot echoed back, `Pending` vs `Confirmed`, the Spanish error mapping) is §5.3. The way back out
+(one slot echoed back, `Pending` vs `Confirmed`, the Spanish error mapping) is §5.3; the event
+registration (`?eventId=&people=`, create vs edit decided by `myRegistration`) is §5.4. The way back out
 is Domi's WhatsApp chat: `domiWhatsAppNumber` in `src/environments/*.ts` mirrors `Twilio:FromNumber` in
 `dominodo.domi` and is a **different number in prod** than in dev/stage — check it when you touch those
 files.

@@ -1,0 +1,257 @@
+<div class="page">
+  <div class="container container-tight py-3 py-md-4">
+    <div class="d-flex align-items-center gap-2 mb-2 text-secondary">
+      <!-- Framed box, not a bare height: the logo is tenant-uploaded, so a wide
+           wordmark constrained only in height blows past a phone's width. -->
+      <span class="avatar avatar-xs rounded bg-muted-lt">
+        @if (tenant.logoUrl(); as logo) {
+          <img [src]="logo" [alt]="tenant.name() ?? 'Logo'" class="w-100 h-100 object-fit-contain" />
+        } @else {
+          <tabler-icon name="building-community"></tabler-icon>
+        }
+      </span>
+      <span class="small">{{ tenant.name() ?? 'Dominodo' }}</span>
+    </div>
+
+    @switch (state()) {
+      @case ('loading') {
+        <app-spinner label="Cargando el evento…" />
+      }
+      @case ('error') {
+        <div class="card">
+          <div class="card-body">
+            <app-empty-state icon="alert-triangle" title="No pudimos continuar" [subtitle]="errorMessage() ?? ''">
+              <div actions class="d-grid gap-2">
+                @if (canRetry()) {
+                  <button type="button" class="btn btn-primary action-btn" (click)="retry()">
+                    <tabler-icon name="refresh" class="me-2"></tabler-icon>
+                    Reintentar
+                  </button>
+                }
+                @if (whatsAppUrl; as url) {
+                  <a [href]="url" class="btn btn-success action-btn">
+                    <tabler-icon name="brand-whatsapp" class="me-2"></tabler-icon>
+                    Volver a WhatsApp
+                  </a>
+                }
+              </div>
+            </app-empty-state>
+          </div>
+        </div>
+      }
+      @case ('saved') {
+        @if (saved(); as saved) {
+          <div class="card">
+            <div class="card-body text-center">
+              <div class="empty-icon text-success mx-auto">
+                <tabler-icon name="circle-check"></tabler-icon>
+              </div>
+              <h1 class="h2 mb-1">
+                {{ savedWasUpdate() ? '¡Listo! Actualizamos tu inscripción' : '¡Listo! Tu inscripción quedó registrada' }}
+              </h1>
+              <p class="text-secondary mb-0">{{ event()?.name }}</p>
+            </div>
+
+            <div class="card-body border-top">
+              <div class="text-secondary small mb-2">
+                Inscritos ({{ saved.totalPeople }})
+              </div>
+              <ul class="list-unstyled mb-0">
+                @for (attendee of saved.attendees; track $index) {
+                  <li class="d-flex align-items-center gap-2 py-1">
+                    <tabler-icon name="user" class="text-secondary flex-shrink-0"></tabler-icon>
+                    <span class="text-break">{{ attendee.name }}</span>
+                    @if (attendee.isGuest) {
+                      <span class="badge bg-secondary-lt">Invitado</span>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+
+            <div class="card-body border-top">
+              @if (saved.status === 'Confirmed') {
+                <div class="alert alert-success mb-0">
+                  <strong>Tu inscripción está confirmada.</strong> No tienes que hacer nada más.
+                </div>
+              } @else {
+                <div class="alert alert-warning mb-0">
+                  <strong>Queda pendiente de confirmación por parte de la administración.</strong>
+                  @if (savedAmount(); as amount) {
+                    <div class="mt-1">Valor a pagar: {{ amount }}. Coordina el pago con la administración.</div>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- The way back out is the way in: the resident came from Domi's chat. -->
+            <div class="card-body border-top d-grid gap-2">
+              @if (whatsAppUrl; as url) {
+                <a [href]="url" class="btn btn-success action-btn">
+                  <tabler-icon name="brand-whatsapp" class="me-2"></tabler-icon>
+                  Volver a WhatsApp
+                </a>
+              }
+              <button type="button" class="btn btn-outline-secondary action-btn" (click)="editAgain()">
+                <tabler-icon name="edit" class="me-2"></tabler-icon>
+                Modificar inscritos
+              </button>
+            </div>
+          </div>
+        }
+      }
+      @case ('ready') {
+        @if (event(); as event) {
+          <div class="card">
+            <!-- The event, minimal: what, when, where. -->
+            <div class="card-body">
+              <h1 class="h2 mb-3 text-break">{{ event.name }}</h1>
+              <div class="d-flex align-items-start gap-2 mb-2">
+                <tabler-icon name="calendar-event" class="text-secondary flex-shrink-0"></tabler-icon>
+                <span class="text-capitalize">{{ dateLabel() }}</span>
+              </div>
+              <div class="d-flex align-items-start gap-2 mb-2">
+                <tabler-icon name="clock" class="text-secondary flex-shrink-0"></tabler-icon>
+                <span>{{ timeLabel() }}</span>
+              </div>
+              <div class="d-flex align-items-start gap-2">
+                <tabler-icon name="map-pin" class="text-secondary flex-shrink-0"></tabler-icon>
+                <span class="text-break">{{ event.place }}</span>
+              </div>
+            </div>
+
+            @if (blockedMessage(); as blocked) {
+              <div class="card-body border-top">
+                @if (formError(); as message) {
+                  <div class="alert alert-danger" role="alert">{{ message }}</div>
+                }
+                <div class="alert alert-info mb-0">{{ blocked }}</div>
+
+                @if (event.myRegistration; as mine) {
+                  <div class="d-flex align-items-center gap-2 mt-3">
+                    <span [class]="statusBadge[mine.status]">{{ statusLabel[mine.status] }}</span>
+                    <span class="text-secondary small">
+                      {{ mine.totalPeople }} {{ mine.totalPeople === 1 ? 'persona inscrita' : 'personas inscritas' }}
+                    </span>
+                  </div>
+                }
+                @if (registration(); as registration) {
+                  <ul class="list-unstyled mb-0 mt-2">
+                    @for (attendee of registration.attendees; track $index) {
+                      <li class="d-flex align-items-center gap-2 py-1">
+                        <tabler-icon name="user" class="text-secondary flex-shrink-0"></tabler-icon>
+                        <span class="text-break">{{ attendee.name }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+
+              @if (whatsAppUrl; as url) {
+                <div class="card-body border-top d-grid">
+                  <a [href]="url" class="btn btn-success action-btn">
+                    <tabler-icon name="brand-whatsapp" class="me-2"></tabler-icon>
+                    Volver a WhatsApp
+                  </a>
+                </div>
+              }
+            } @else {
+              <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+                <div class="card-body border-top">
+                  <div class="d-flex align-items-baseline justify-content-between mb-2">
+                    <h2 class="h3 mb-0">¿Quiénes asisten?</h2>
+                    <span class="text-secondary small">
+                      {{ rowCount() }} {{ rowCount() === 1 ? 'persona' : 'personas' }}
+                    </span>
+                  </div>
+
+                  @if (registration(); as registration) {
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                      <span class="text-secondary small">Tu inscripción:</span>
+                      <span [class]="statusBadge[registration.status]">{{ statusLabel[registration.status] }}</span>
+                    </div>
+                  }
+
+                  @for (group of attendees.controls; track group; let i = $index) {
+                    <div class="mb-2" [formGroup]="group">
+                      <div class="d-flex gap-2">
+                        <input
+                          type="text"
+                          class="form-control attendee-name"
+                          formControlName="name"
+                          [maxlength]="nameMaxLength"
+                          [attr.aria-label]="'Nombre de la persona ' + (i + 1)"
+                          [class.is-invalid]="attendeeInvalid(i)"
+                          placeholder="Nombre completo"
+                          autocomplete="off"
+                          autocapitalize="words"
+                          enterkeyhint="next"
+                          (keydown.enter)="nextRow($event, i)"
+                        />
+                        @if (attendees.length > 1) {
+                          <button
+                            type="button"
+                            class="btn btn-icon btn-outline-danger attendee-remove flex-shrink-0"
+                            [attr.aria-label]="'Quitar a la persona ' + (i + 1)"
+                            (click)="removeAttendee(i)"
+                          >
+                            <tabler-icon name="trash"></tabler-icon>
+                          </button>
+                        }
+                      </div>
+                      @if (attendeeInvalid(i)) {
+                        <div class="invalid-feedback d-block">Escribe el nombre de esta persona.</div>
+                      }
+                      @if (showsGuestFlag()) {
+                        <label class="form-check guest-check mb-0">
+                          <input class="form-check-input me-2" type="checkbox" formControlName="isGuest" />
+                          <span class="form-check-label">Es invitado (no vive en el conjunto)</span>
+                        </label>
+                      }
+                    </div>
+                  }
+
+                  <div class="d-grid mt-3">
+                    <button
+                      type="button"
+                      class="btn btn-outline-primary action-btn"
+                      [disabled]="atMax()"
+                      (click)="addAttendee()"
+                    >
+                      <tabler-icon name="user-plus" class="me-2"></tabler-icon>
+                      Agregar otra persona
+                    </button>
+                  </div>
+                  @if (limitHint(); as hint) {
+                    <div class="text-secondary small text-center mt-2">{{ hint }}</div>
+                  }
+
+                  @if (reconfirmNotice()) {
+                    <div class="alert alert-warning mt-3 mb-0">
+                      Al agregar personas, tu inscripción vuelve a quedar pendiente de confirmación por parte de la
+                      administración.
+                    </div>
+                  }
+                </div>
+
+                <div class="card-body border-top submit-bar">
+                  @if (formError(); as message) {
+                    <div class="alert alert-danger" role="alert">{{ message }}</div>
+                  }
+                  <div class="d-grid">
+                    <button type="submit" class="btn btn-primary submit-btn" [disabled]="saving()">
+                      @if (saving()) {
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                      }
+                      {{ isEdit() ? 'Actualizar inscritos' : 'Inscribirse' }}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+</div>

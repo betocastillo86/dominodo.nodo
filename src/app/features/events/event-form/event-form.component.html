@@ -1,4 +1,7 @@
-<app-page-header [title]="isEdit() ? 'Editar evento' : 'Nuevo evento'" [pretitle]="'Eventos'" />
+<app-page-header
+  [title]="isEdit() ? 'Editar evento' : isDuplicate() ? 'Duplicar evento' : 'Nuevo evento'"
+  [pretitle]="'Eventos'"
+/>
 
 @if (loadingDetail()) {
   <app-spinner />
@@ -12,6 +15,12 @@
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
     @if (formError(); as message) {
       <div class="alert alert-danger" role="alert">{{ message }}</div>
+    }
+    @if (sourceName(); as source) {
+      <div class="alert alert-info" role="status">
+        Este es un evento nuevo con los datos de <strong>{{ source }}</strong>. Revisa sobre todo las fechas antes de
+        crearlo; las inscripciones no se copian.
+      </div>
     }
 
     <div class="card mb-3">
@@ -273,7 +282,7 @@
     </div>
 
     <div class="d-flex gap-2 justify-content-end">
-      <a [routerLink]="isEdit() ? ['/events', id] : ['/events']" class="btn btn-link link-secondary">Cancelar</a>
+      <a [routerLink]="id ? ['/events', id] : ['/events']" class="btn btn-link link-secondary">Cancelar</a>
       <button type="submit" class="btn btn-primary" [disabled]="saving() || uploadingImage()">
         @if (saving()) {
           <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>

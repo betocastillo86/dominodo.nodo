@@ -15,20 +15,48 @@
         Volver
       </a>
       @if (canEdit()) {
-        <button type="button" class="btn" [disabled]="pending()" (click)="confirmToggle(toggleTpl)">
-          <tabler-icon [name]="e.isEnabled ? 'eye-off' : 'eye'" class="me-1" />
-          {{ e.isEnabled ? 'Deshabilitar' : 'Habilitar' }}
-        </button>
         <a [routerLink]="['/events', e.id, 'edit']" class="btn btn-primary">
           <tabler-icon name="edit" class="me-1" />
           Editar
         </a>
       }
-      @if (canDelete()) {
-        <button type="button" class="btn btn-outline-danger" [disabled]="pending()" (click)="confirmDelete(deleteTpl)">
-          <tabler-icon name="trash" class="me-1" />
-          Eliminar
-        </button>
+      <!-- Every other action, behind one menu: they are rarer than editing. -->
+      @if (canCreate() || canEdit() || canDelete()) {
+        <div ngbDropdown placement="bottom-end" class="d-inline-block">
+          <button
+            type="button"
+            class="btn btn-icon actions-toggle"
+            ngbDropdownToggle
+            aria-label="Más opciones"
+            title="Más opciones"
+            [disabled]="pending()"
+          >
+            <tabler-icon name="dots-vertical" />
+          </button>
+          <div ngbDropdownMenu>
+            @if (canCreate()) {
+              <a ngbDropdownItem [routerLink]="['/events', e.id, 'duplicate']">
+                <tabler-icon name="copy" class="me-2" />
+                Duplicar
+              </a>
+            }
+            @if (canEdit()) {
+              <button type="button" ngbDropdownItem (click)="confirmToggle(toggleTpl)">
+                <tabler-icon [name]="e.isEnabled ? 'eye-off' : 'eye'" class="me-2" />
+                {{ e.isEnabled ? 'Deshabilitar' : 'Habilitar' }}
+              </button>
+            }
+            @if (canDelete()) {
+              @if (canCreate() || canEdit()) {
+                <div class="dropdown-divider"></div>
+              }
+              <button type="button" ngbDropdownItem class="text-danger" (click)="confirmDelete(deleteTpl)">
+                <tabler-icon name="trash" class="me-2" />
+                Eliminar
+              </button>
+            }
+          </div>
+        </div>
       }
     </div>
   </app-page-header>

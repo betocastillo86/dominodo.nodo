@@ -13,7 +13,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import {
+  NgbDropdown,
+  NgbDropdownItem,
+  NgbDropdownMenu,
+  NgbDropdownToggle,
+  NgbModal,
+} from '@ng-bootstrap/ng-bootstrap';
 import { TablerIconComponent } from 'angular-tabler-icons';
 import { distinctUntilChanged, finalize, Observable } from 'rxjs';
 import { PermissionStore } from '../../../core/authz/permission.store';
@@ -28,6 +34,7 @@ import {
   TableColumn,
 } from '../../../shared/ui/data-table/data-table.component';
 import { apartmentLabel } from '../../apartments/data-access/apartment.models';
+import { APARTMENTS_VIEW } from '../../apartments/data-access/apartment.permissions';
 import { formatDateTime } from '../../announcements/shared/format-date';
 import {
   eventTimingLabel,
@@ -48,6 +55,7 @@ import {
   EVENT_REGISTRATIONS_CANCEL,
   EVENT_REGISTRATIONS_CREATE,
   EVENT_REGISTRATIONS_EDIT,
+  EVENTS_CREATE,
   EVENTS_DELETE,
   EVENTS_EDIT,
 } from '../data-access/event.permissions';
@@ -76,9 +84,19 @@ type ReviewKind = 'confirm' | 'reject';
     SpinnerComponent,
     DataTableComponent,
     RichTextPipe,
+    NgbDropdown,
+    NgbDropdownToggle,
+    NgbDropdownMenu,
+    NgbDropdownItem,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './event-detail.component.html',
+  // The dots are the affordance; the toggle's caret would only clutter them.
+  styles: `
+    .actions-toggle::after {
+      display: none;
+    }
+  `,
 })
 export class EventDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -105,6 +123,7 @@ export class EventDetailComponent implements OnInit {
 
   readonly canEdit = computed(() => this.permissions.has(EVENTS_EDIT));
   readonly canDelete = computed(() => this.permissions.has(EVENTS_DELETE));
+  readonly canCreate = computed(() => this.permissions.has(EVENTS_CREATE));
   readonly canRegister = computed(() => this.permissions.has(EVENT_REGISTRATIONS_CREATE));
 
   readonly formatDateTime = formatDateTime;
@@ -136,6 +155,8 @@ export class EventDetailComponent implements OnInit {
       {
         header: 'Apartamento',
         value: (r) => (r.apartment ? apartmentLabel(r.apartment) : '—'),
+        // Plain text without `apartments.view`: the detail would only answer 403.
+        link: this.permissions.has(APARTMENTS_VIEW) ? (r) => ['/apartments', r.apartmentId] : undefined,
       },
       {
         header: 'Asistentes',

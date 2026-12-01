@@ -17,6 +17,7 @@ export interface HandoffRedeemResponse {
 
 /** Known handoff purposes — mirrors the API's `HandoffPurposes` (`Shared.Kernel`). */
 export const HANDOFF_PURPOSE_AMENITY_RESERVATION = 'amenity-reservation';
+export const HANDOFF_PURPOSE_EVENT_REGISTRATION = 'event-registration';
 
 /**
  * Where a redeemed session lands, by purpose. The nodo owns this table, not the
@@ -25,4 +26,5 @@ export const HANDOFF_PURPOSE_AMENITY_RESERVATION = 'amenity-reservation';
  */
 export const HANDOFF_PURPOSE_ROUTES: Record<string, string> = {
   [HANDOFF_PURPOSE_AMENITY_RESERVATION]: '/reservas',
+  [HANDOFF_PURPOSE_EVENT_REGISTRATION]: '/eventos',
 };

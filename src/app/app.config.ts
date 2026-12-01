@@ -38,6 +38,7 @@ import {
   IconCopy,
   IconDashboard,
   IconDeviceFloppy,
+  IconDotsVertical,
   IconDownload,
   IconEdit,
   IconEye,
@@ -52,6 +53,7 @@ import {
   IconListDetails,
   IconLock,
   IconLogout,
+  IconMapPin,
   IconMessage,
   IconMessageReply,
   IconMinus,
@@ -179,6 +181,10 @@ export const appConfig: ApplicationConfig = {
       // clock on the comprobante's plazo
       IconBrandWhatsapp,
       IconClock,
+      // Resident event registration — where the event takes place
+      IconMapPin,
+      // Event detail — the actions menu next to Editar
+      IconDotsVertical,
       // Mi perfil — header user menu + change-password action
       IconUser,
       IconLock,

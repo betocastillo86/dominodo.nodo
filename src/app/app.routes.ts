@@ -5,7 +5,10 @@ import { permissionGuard } from './core/guards/permission.guard';
 import { tenantMemberGuard } from './core/guards/tenant-member.guard';
 import { tenantResolvedGuard } from './core/guards/tenant-resolved.guard';
 import { landingRedirect } from './core/guards/landing-redirect';
-import { HANDOFF_PURPOSE_AMENITY_RESERVATION } from './core/handoff/handoff.models';
+import {
+  HANDOFF_PURPOSE_AMENITY_RESERVATION,
+  HANDOFF_PURPOSE_EVENT_REGISTRATION,
+} from './core/handoff/handoff.models';
 
 export const routes: Routes = [
   // Standalone error pages (no shell, no tenant/auth gating).
@@ -36,6 +39,16 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/reservations/reservation-availability/reservation-availability.component').then(
         (m) => m.ReservationAvailabilityComponent,
+      ),
+  },
+  // Resident event registration (ADR-0035), reached only from a Domi handoff —
+  // distinct from the shell's `/events`, the administrative module.
+  {
+    path: 'eventos',
+    canActivate: [tenantResolvedGuard, handoffGuard(HANDOFF_PURPOSE_EVENT_REGISTRATION)],
+    loadComponent: () =>
+      import('./features/event-registration/event-registration-handoff/event-registration-handoff.component').then(
+        (m) => m.EventRegistrationHandoffComponent,
       ),
   },
   // Public auth area (blank layout). Still gated by a resolved tenant.
