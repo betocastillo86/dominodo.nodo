@@ -346,6 +346,13 @@ src/app/
                             #    data-access/ (reservation.models, reservations-admin.service signals,
                             #    amenity-options.service for the filter dropdown, resident-info.service)
                             #    reservation-admin-list / -detail / -create components
+    ├── events/             # ✅ Eventos (API ADR-0035): list (search/timing/enabled/cupo/pendientes/date filters)
+    │                       #    with a `capacity/taken` badge (green → orange ≥80% → red full), form (create/edit,
+    │                       #    image upload, rich-text description/rules, payment ⇒ confirmation), detail with
+    │                       #    enable/disable/delete and the "Inscritos" table (register-an-apartment modal,
+    │                       #    edit attendees, confirm/reject with comment, cancel). Gated by `events.view` +
+    │                       #    tenant feature `Events`. The list API has no taken count, so `EventsService`
+    │                       #    derives it from each detail's `remainingCapacity` (≤5 reads in flight).
     ├── visits/             # ✅ Visitantes (ADR-0027): list (kind/status/apartment/validOn/search filters;
                             #    API order = newest validFrom) + detail with its entries (check-ins) and a
                             #    "Registrar ingreso" dialog (POST /visits/{id}/entries, `visits.checkin`).

@@ -372,6 +372,96 @@ export const API_ERROR_MESSAGES: Record<string, ApiErrorMessage> = {
   'ReservationPaymentProof.KeyMismatch': 'El archivo no corresponde a esta reserva. Súbelo de nuevo.',
   'ReservationPaymentProof.NotFound': 'El comprobante de pago no existe.',
 
+  // ── Community events + registrations ───────────────────────────────────────
+  'CommunityEvent.CapacityBelowRegistered': 'El cupo no puede quedar por debajo de las personas ya inscritas.',
+  'CommunityEvent.CapacityInvalid': 'El cupo debe ser de al menos 1 persona.',
+  'CommunityEvent.DescriptionRequired': 'La descripción del evento es obligatoria.',
+  'CommunityEvent.DetailsRequired': 'Faltan los datos del evento.',
+  'CommunityEvent.DurationInvalid': 'La duración debe ser un número entero de horas dentro del rango permitido.',
+  'CommunityEvent.FeatureDisabled': 'Este conjunto no tiene habilitados los eventos.',
+  'CommunityEvent.Forbidden': 'No tienes permiso para ver este evento.',
+  'CommunityEvent.HasActiveRegistrations':
+    'El evento tiene inscripciones pendientes o confirmadas. Cancélalas o recházalas antes de eliminarlo.',
+  'CommunityEvent.ImageKeyInvalid': 'La imagen no es válida. Súbela de nuevo.',
+  'CommunityEvent.MaxPeoplePerApartmentBelowRegistered':
+    'El máximo por apartamento no puede quedar por debajo de las personas que ya inscribió un apartamento.',
+  'CommunityEvent.MaxPeoplePerApartmentInvalid': 'El máximo por apartamento debe ser de al menos 1 persona.',
+  'CommunityEvent.NameRequired': 'El nombre del evento es obligatorio.',
+  'CommunityEvent.NameTooLong': (p) => {
+    const max = firstNumber(p);
+    return max
+      ? `El nombre no puede superar los ${max} caracteres.`
+      : 'El nombre del evento es demasiado largo.';
+  },
+  'CommunityEvent.NotAMember': 'No eres miembro activo de este conjunto.',
+  'CommunityEvent.NotFound': 'El evento no existe.',
+  'CommunityEvent.PaymentRequiresConfirmation': 'Un evento con costo debe requerir confirmación.',
+  'CommunityEvent.PlaceRequired': 'El lugar del evento es obligatorio.',
+  'CommunityEvent.PriceInvalid': 'Un precio no puede ser negativo.',
+  'CommunityEvent.PriceRequired': 'Un evento con costo necesita el precio para residentes y para invitados.',
+  'CommunityEvent.RegistrationClosesAfterStart': 'Las inscripciones no pueden cerrar después de que empiece el evento.',
+  'CommunityEvent.StartRequired': 'La fecha de inicio es obligatoria.',
+  'CommunityEvent.TenantRequired': 'Falta el conjunto.',
+  'CommunityEventImage.ContentTypeNotAllowed': 'Solo puedes subir imágenes PNG, JPG o WebP.',
+  'CommunityEventImage.Forbidden': 'No tienes permiso para subir imágenes de eventos.',
+  'EventRegistration.ActorRequired': 'No pudimos identificar quién realiza la acción.',
+  'EventRegistration.ApartmentAlreadyRegistered':
+    'Ese apartamento ya tiene una inscripción vigente en este evento. Edítala para sumar personas.',
+  'EventRegistration.ApartmentAmbiguous': 'Indica el apartamento: la persona vive en más de uno.',
+  'EventRegistration.ApartmentNotFound': 'El apartamento no existe.',
+  'EventRegistration.ApartmentRequired': 'El apartamento es obligatorio.',
+  'EventRegistration.AttendeeNameRequired': 'Cada asistente debe tener un nombre.',
+  'EventRegistration.AttendeeNameTooLong': (p) => {
+    const max = firstNumber(p);
+    return max
+      ? `El nombre de un asistente no puede superar los ${max} caracteres.`
+      : 'El nombre de un asistente es demasiado largo.';
+  },
+  'EventRegistration.AttendeesRequired': 'Agrega al menos un asistente.',
+  'EventRegistration.BeneficiaryNotResident': 'Esta persona no vive en el apartamento. Solo quien vive ahí puede ser titular.',
+  'EventRegistration.BeneficiaryRequired':
+    'Elige el residente que queda como titular: debe vivir en el apartamento.',
+  'EventRegistration.CapacityExceeded': (p) => {
+    const left = firstNumber(p);
+    return left !== null && left !== undefined
+      ? `No hay cupo suficiente: quedan ${left} lugar(es) para este evento.`
+      : 'No hay cupo suficiente para este evento.';
+  },
+  'EventRegistration.CommentTooLong': (p) => {
+    const max = firstNumber(p);
+    return max
+      ? `El comentario no puede superar los ${max} caracteres.`
+      : 'El comentario es demasiado largo.';
+  },
+  'EventRegistration.EventNotAvailable': 'El evento no está disponible: está deshabilitado.',
+  'EventRegistration.EventNotFound': 'El evento no existe.',
+  'EventRegistration.EventRequired': 'El evento es obligatorio.',
+  'EventRegistration.FeatureDisabled': 'Este conjunto no tiene habilitados los eventos.',
+  'EventRegistration.Forbidden': 'No tienes permiso para realizar esta acción sobre la inscripción.',
+  'EventRegistration.MaxPeoplePerApartmentExceeded': (p) => {
+    const max = firstNumber(p);
+    return max
+      ? `Un apartamento puede inscribir máximo ${max} personas en este evento.`
+      : 'Superaste el máximo de personas por apartamento de este evento.';
+  },
+  'EventRegistration.NoResidency': 'No figuras como residente activo de este conjunto.',
+  'EventRegistration.NotAMember': 'No eres miembro activo de este conjunto.',
+  'EventRegistration.NotAResident': 'No figuras como residente activo de ese apartamento.',
+  'EventRegistration.NotCancellable': 'Solo se puede cancelar una inscripción pendiente o confirmada.',
+  'EventRegistration.NotEditable': 'Solo se puede editar una inscripción pendiente o confirmada.',
+  'EventRegistration.NotFound': 'La inscripción no existe.',
+  'EventRegistration.NotPending': 'Solo se puede confirmar o rechazar una inscripción pendiente.',
+  'EventRegistration.OnBehalfNotAllowed': 'No tienes permiso para inscribir a nombre de otro residente.',
+  'EventRegistration.RegistrationClosed': 'Las inscripciones de este evento ya cerraron.',
+  'EventRegistration.TenantRequired': 'Falta el conjunto.',
+  'EventRegistration.TooManyAttendees': (p) => {
+    const max = firstNumber(p);
+    return max
+      ? `Una inscripción no puede tener más de ${max} asistentes.`
+      : 'La inscripción tiene demasiados asistentes.';
+  },
+  'EventRegistration.UserRequired': 'El titular de la inscripción es obligatorio.',
+
   // ── Deliveries, visits, listings ───────────────────────────────────────────
   'Delivery.ApartmentRequired': 'El apartamento de destino es obligatorio.',
   'Delivery.FeatureDisabled': 'Este conjunto no tiene habilitada la gestión de paquetes.',

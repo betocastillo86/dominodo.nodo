@@ -1,0 +1,280 @@
+@if (loading()) {
+  <app-spinner />
+} @else if (error()) {
+  <app-page-header [title]="'Evento'" [pretitle]="'Eventos'" />
+  <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  <a routerLink="/events" class="btn btn-link px-0">
+    <tabler-icon name="arrow-left" class="me-1" />
+    Volver al listado
+  </a>
+} @else if (event(); as e) {
+  <app-page-header [title]="e.name" [pretitle]="'Evento'">
+    <div actions class="btn-list">
+      <a routerLink="/events" class="btn btn-link">
+        <tabler-icon name="arrow-left" class="me-1" />
+        Volver
+      </a>
+      @if (canEdit()) {
+        <button type="button" class="btn" [disabled]="pending()" (click)="confirmToggle(toggleTpl)">
+          <tabler-icon [name]="e.isEnabled ? 'eye-off' : 'eye'" class="me-1" />
+          {{ e.isEnabled ? 'Deshabilitar' : 'Habilitar' }}
+        </button>
+        <a [routerLink]="['/events', e.id, 'edit']" class="btn btn-primary">
+          <tabler-icon name="edit" class="me-1" />
+          Editar
+        </a>
+      }
+      @if (canDelete()) {
+        <button type="button" class="btn btn-outline-danger" [disabled]="pending()" (click)="confirmDelete(deleteTpl)">
+          <tabler-icon name="trash" class="me-1" />
+          Eliminar
+        </button>
+      }
+    </div>
+  </app-page-header>
+
+  <div class="card mb-3">
+    <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+      @if (e.isEnabled) {
+        <span class="badge bg-blue-lt">{{ timingLabel(e) }}</span>
+      } @else {
+        <span class="badge bg-yellow-lt">Deshabilitado</span>
+      }
+      <span [class]="registrationsOpen(e) ? 'badge bg-green-lt' : 'badge bg-secondary-lt'">
+        Inscripciones {{ registrationsOpen(e) ? 'abiertas' : 'cerradas' }}
+      </span>
+      @if (occupancy(); as o) {
+        <span [class]="o.badge" title="Cupos permitidos / personas inscritas">Cupos {{ o.label }}</span>
+      }
+      @if (e.requiresConfirmation) {
+        <span class="badge bg-purple-lt">Requiere confirmación</span>
+      }
+      @if (e.requiresPayment) {
+        <span class="badge bg-orange-lt">Con costo</span>
+      }
+    </div>
+    <div class="card-body">
+      <div class="row g-4">
+        @if (e.imageUrl) {
+          <div class="col-12 col-md-4">
+            <img [src]="e.imageUrl" [alt]="e.name" class="rounded w-100" style="object-fit: cover; max-height: 14rem" />
+          </div>
+        }
+        <div class="col-12" [class.col-md-8]="!!e.imageUrl">
+          <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-3">
+              <div class="fw-bold">Inicio</div>
+              <div>{{ formatDateTime(e.startsAtUtc) }}</div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="fw-bold">Fin</div>
+              <div>{{ formatDateTime(e.endsAtUtc) }} ({{ e.durationHours }} h)</div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="fw-bold">Lugar</div>
+              <div>{{ e.place }}</div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="fw-bold">Cierre de inscripciones</div>
+              <div>{{ formatDateTime(e.effectiveRegistrationClosesAtUtc) }}</div>
+            </div>
+            @if (e.maxPeoplePerApartment) {
+              <div class="col-6 col-lg-3">
+                <div class="fw-bold">Máx. por apartamento</div>
+                <div>{{ e.maxPeoplePerApartment }} personas</div>
+              </div>
+            }
+            @if (e.requiresPayment) {
+              <div class="col-6 col-lg-3">
+                <div class="fw-bold">Precio residente</div>
+                <div>{{ formatPrice(e.residentPrice) }}</div>
+              </div>
+              <div class="col-6 col-lg-3">
+                <div class="fw-bold">Precio invitado</div>
+                <div>{{ formatPrice(e.guestPrice) }}</div>
+              </div>
+            }
+          </div>
+
+          <div class="fw-bold">Descripción</div>
+          <div class="mb-3" [innerHTML]="e.description | richText"></div>
+
+          @if (e.rules) {
+            <div class="fw-bold">Reglas</div>
+            <div [innerHTML]="e.rules | richText"></div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="row g-2 w-100 align-items-center">
+        <div class="col">
+          <h3 class="card-title">Inscritos</h3>
+        </div>
+        <div class="col-12 col-md-4 col-lg-3">
+          <select class="form-select" [formControl]="statusControl" aria-label="Estado de la inscripción">
+            @for (opt of statusOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+        @if (canRegister()) {
+          <div class="col-12 col-md-auto">
+            <button type="button" class="btn btn-primary w-100" (click)="openRegister()">
+              <tabler-icon name="user-plus" class="me-1" />
+              Inscribir
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+    <app-data-table
+      [columns]="columns()"
+      [rows]="registrations()?.items ?? []"
+      [paging]="registrations()"
+      [loading]="registrationsLoading()"
+      [error]="registrationsError()"
+      [rowKey]="rowKey"
+      (pageChange)="onPageChange($event)"
+    />
+  </div>
+
+  <ng-template #actionsTpl let-r>
+    <div class="btn-list flex-nowrap justify-content-end">
+      @if (canReview(r)) {
+        <button type="button" class="btn btn-sm btn-success" (click)="openReview(r, 'confirm')">Confirmar</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="openReview(r, 'reject')">Rechazar</button>
+      }
+      @if (canEditRegistration(r)) {
+        <button type="button" class="btn btn-sm btn-icon" aria-label="Editar inscripción" (click)="openEdit(r)">
+          <tabler-icon name="edit" />
+        </button>
+      }
+      @if (canCancelRegistration(r)) {
+        <button
+          type="button"
+          class="btn btn-sm btn-icon btn-outline-danger"
+          aria-label="Cancelar inscripción"
+          (click)="openCancel(r)"
+        >
+          <tabler-icon name="user-minus" />
+        </button>
+      }
+    </div>
+  </ng-template>
+
+  <ng-template #toggleTpl let-modal>
+    <div class="modal-header">
+      <h5 class="modal-title">{{ e.isEnabled ? 'Deshabilitar evento' : 'Habilitar evento' }}</h5>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="modal.dismiss()"></button>
+    </div>
+    <div class="modal-body">
+      @if (e.isEnabled) {
+        El evento dejará de verse para los residentes y no aceptará inscripciones. Las que ya existen se
+        conservan. ¿Deseas continuar?
+      } @else {
+        El evento será visible para los residentes y aceptará inscripciones.
+        @if (!e.publishedAtUtc) {
+          Al publicarlo por primera vez se avisa al conjunto.
+        }
+        ¿Deseas continuar?
+      }
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-link link-secondary" (click)="modal.dismiss()">Cancelar</button>
+      <button type="button" class="btn btn-primary" (click)="modal.close()">
+        {{ e.isEnabled ? 'Deshabilitar' : 'Habilitar' }}
+      </button>
+    </div>
+  </ng-template>
+
+  <ng-template #deleteTpl let-modal>
+    <div class="modal-header">
+      <h5 class="modal-title">Eliminar evento</h5>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="modal.dismiss()"></button>
+    </div>
+    <div class="modal-body">
+      Se eliminará «{{ e.name }}». Solo es posible si no tiene inscripciones pendientes o confirmadas. ¿Deseas
+      continuar?
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-link link-secondary" (click)="modal.dismiss()">Cancelar</button>
+      <button type="button" class="btn btn-danger" (click)="modal.close()">Eliminar</button>
+    </div>
+  </ng-template>
+}
+
+<ng-template #reviewTpl let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">{{ reviewKind() === 'confirm' ? 'Confirmar inscripción' : 'Rechazar inscripción' }}</h5>
+    <button type="button" class="btn-close" aria-label="Cerrar" [disabled]="dialogBusy()" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    @if (dialogError(); as message) {
+      <div class="alert alert-danger" role="alert">{{ message }}</div>
+    }
+    <p class="mb-3">
+      @if (reviewKind() === 'confirm') {
+        Se confirmará la inscripción y se avisará al titular por Domi.
+      } @else {
+        Se rechazará la inscripción, se liberarán sus cupos y se avisará al titular por Domi.
+      }
+    </p>
+    <label class="form-label" for="review-comment">Comentario (opcional)</label>
+    <textarea
+      id="review-comment"
+      class="form-control"
+      rows="3"
+      [formControl]="commentControl"
+      [maxlength]="commentMaxLength"
+      [class.is-invalid]="commentControl.invalid"
+    ></textarea>
+    <small class="form-hint">Máximo {{ commentMaxLength }} caracteres.</small>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-link link-secondary" [disabled]="dialogBusy()" (click)="modal.dismiss()">
+      Volver
+    </button>
+    <button
+      type="button"
+      class="btn"
+      [class.btn-success]="reviewKind() === 'confirm'"
+      [class.btn-danger]="reviewKind() === 'reject'"
+      [disabled]="dialogBusy() || commentControl.invalid"
+      (click)="review(modal)"
+    >
+      @if (dialogBusy()) {
+        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+      }
+      {{ reviewKind() === 'confirm' ? 'Confirmar' : 'Rechazar' }}
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #cancelTpl let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Cancelar inscripción</h5>
+    <button type="button" class="btn-close" aria-label="Cerrar" [disabled]="dialogBusy()" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    @if (dialogError(); as message) {
+      <div class="alert alert-danger" role="alert">{{ message }}</div>
+    }
+    Se cancelará la inscripción y se liberarán sus cupos. Si el titular no es quien la cancela, se le avisa por
+    Domi. ¿Deseas continuar?
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-link link-secondary" [disabled]="dialogBusy()" (click)="modal.dismiss()">
+      Volver
+    </button>
+    <button type="button" class="btn btn-danger" [disabled]="dialogBusy()" (click)="cancelRegistration(modal)">
+      @if (dialogBusy()) {
+        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+      }
+      Cancelar inscripción
+    </button>
+  </div>
+</ng-template>

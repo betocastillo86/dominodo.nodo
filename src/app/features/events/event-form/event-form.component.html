@@ -1,0 +1,285 @@
+<app-page-header [title]="isEdit() ? 'Editar evento' : 'Nuevo evento'" [pretitle]="'Eventos'" />
+
+@if (loadingDetail()) {
+  <app-spinner />
+} @else if (loadError()) {
+  <div class="alert alert-danger" role="alert">{{ loadError() }}</div>
+  <a routerLink="/events" class="btn btn-link px-0">
+    <tabler-icon name="arrow-left" class="me-1" />
+    Volver al listado
+  </a>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (formError(); as message) {
+      <div class="alert alert-danger" role="alert">{{ message }}</div>
+    }
+
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">Información general</h3></div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-8">
+            <label class="form-label required" for="event-name">Nombre</label>
+            <input
+              id="event-name"
+              type="text"
+              class="form-control"
+              formControlName="name"
+              [maxlength]="nameMaxLength"
+              [class.is-invalid]="invalid('name')"
+              placeholder="Ej.: Fiesta de Halloween"
+            />
+            <div class="invalid-feedback">
+              {{ form.controls.name.errors?.['server'] ?? 'Escribe el nombre del evento.' }}
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label required" for="event-place">Lugar</label>
+            <input
+              id="event-place"
+              type="text"
+              class="form-control"
+              formControlName="place"
+              [maxlength]="placeMaxLength"
+              [class.is-invalid]="invalid('place')"
+              placeholder="Ej.: Salón social"
+            />
+            <div class="invalid-feedback">
+              {{ form.controls.place.errors?.['server'] ?? 'Indica el lugar del evento.' }}
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label required" for="event-starts">Inicio</label>
+            <input
+              id="event-starts"
+              type="datetime-local"
+              class="form-control"
+              formControlName="startsAt"
+              [class.is-invalid]="invalid('startsAt')"
+            />
+            <div class="invalid-feedback">
+              {{ form.controls.startsAt.errors?.['server'] ?? 'Indica la fecha y hora de inicio.' }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label required" for="event-duration">Duración (horas)</label>
+            <input
+              id="event-duration"
+              type="number"
+              class="form-control"
+              formControlName="durationHours"
+              [min]="minDuration"
+              [max]="maxDuration"
+              step="1"
+              [class.is-invalid]="invalid('durationHours')"
+            />
+            <div class="invalid-feedback">
+              Indica un número entero de horas entre {{ minDuration }} y {{ maxDuration }}.
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label required" id="event-description-label">Descripción</label>
+            <app-rich-text-editor
+              formControlName="description"
+              labelledBy="event-description-label"
+              placeholder="Cuéntales a los residentes de qué trata el evento"
+              minHeight="9rem"
+              [maxLength]="descriptionMaxLength"
+            />
+            @if (invalid('description')) {
+              <div class="text-danger small mt-1">
+                @if (form.controls.description.hasError('maxlength')) {
+                  La descripción supera los {{ descriptionMaxLength }} caracteres.
+                } @else {
+                  {{ form.controls.description.errors?.['server'] ?? 'Escribe la descripción del evento.' }}
+                }
+              </div>
+            }
+          </div>
+
+          <div class="col-12">
+            <label class="form-label" id="event-rules-label">Reglas</label>
+            <app-rich-text-editor
+              formControlName="rules"
+              labelledBy="event-rules-label"
+              placeholder="Opcional. Ej.: Disfraz obligatorio para los niños"
+              minHeight="7rem"
+              [maxLength]="rulesMaxLength"
+            />
+            @if (form.controls.rules.hasError('maxlength')) {
+              <div class="text-danger small mt-1">Las reglas superan los {{ rulesMaxLength }} caracteres.</div>
+            }
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Imagen</label>
+            @if (imageUrl(); as url) {
+              <div class="mb-2">
+                <img [src]="url" alt="Imagen del evento" class="rounded" style="max-height: 12rem; max-width: 100%" />
+              </div>
+            }
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <label class="btn btn-outline-secondary mb-0" [class.disabled]="uploadingImage()">
+                <tabler-icon name="photo-plus" class="me-1" />
+                {{ imageUrl() ? 'Cambiar imagen' : 'Subir imagen' }}
+                <input
+                  type="file"
+                  class="d-none"
+                  [accept]="imageAccept"
+                  [disabled]="uploadingImage()"
+                  (change)="onImagePicked($event)"
+                />
+              </label>
+              @if (imageUrl()) {
+                <button type="button" class="btn btn-link link-danger" (click)="removeImage()">
+                  Quitar imagen
+                </button>
+              }
+              @if (uploadingImage()) {
+                <span class="spinner-border spinner-border-sm" role="status" aria-label="Subiendo imagen"></span>
+              }
+            </div>
+            <small class="form-hint">PNG, JPG o WebP, máximo {{ imageMaxLabel }}. Es opcional.</small>
+            @if (imageError(); as message) {
+              <div class="text-danger small mt-1">{{ message }}</div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">Inscripciones y cupos</h3></div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="event-capacity">Cupo total (personas)</label>
+            <input
+              id="event-capacity"
+              type="number"
+              class="form-control"
+              formControlName="capacity"
+              min="1"
+              step="1"
+              [class.is-invalid]="invalid('capacity')"
+              placeholder="Sin límite"
+            />
+            <div class="invalid-feedback">
+              {{ form.controls.capacity.errors?.['server'] ?? 'El cupo debe ser un entero de 1 o más.' }}
+            </div>
+            <small class="form-hint">Vacío = sin límite. No puede quedar por debajo de lo ya inscrito.</small>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="event-max-apartment">Máximo de personas por apartamento</label>
+            <input
+              id="event-max-apartment"
+              type="number"
+              class="form-control"
+              formControlName="maxPeoplePerApartment"
+              min="1"
+              step="1"
+              [class.is-invalid]="invalid('maxPeoplePerApartment')"
+              placeholder="Sin límite"
+            />
+            <div class="invalid-feedback">
+              {{
+                form.controls.maxPeoplePerApartment.errors?.['server'] ??
+                  'El máximo debe ser un entero de 1 o más.'
+              }}
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="event-closes">Cierre de inscripciones</label>
+            <input
+              id="event-closes"
+              type="datetime-local"
+              class="form-control"
+              formControlName="registrationClosesAt"
+              [class.is-invalid]="invalid('registrationClosesAt') || (submitted() && form.hasError('closesAfterStart'))"
+            />
+            <div class="invalid-feedback">
+              {{
+                form.controls.registrationClosesAt.errors?.['server'] ??
+                  'El cierre no puede ser posterior al inicio del evento.'
+              }}
+            </div>
+            <small class="form-hint">Vacío = cierran cuando empieza el evento.</small>
+          </div>
+
+          <div class="col-12">
+            <label class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" formControlName="requiresConfirmation" />
+              <span class="form-check-label">Las inscripciones requieren confirmación de la administración</span>
+            </label>
+            <label class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" formControlName="requiresPayment" />
+              <span class="form-check-label">El evento tiene costo</span>
+            </label>
+            @if (form.controls.requiresPayment.value) {
+              <small class="form-hint">
+                Un evento con costo exige confirmación: el pago se verifica por fuera y la administración
+                confirma la inscripción.
+              </small>
+            }
+          </div>
+
+          @if (form.controls.requiresPayment.value) {
+            <div class="col-12 col-md-6">
+              <label class="form-label required" for="event-resident-price">Precio por residente (COP)</label>
+              <input
+                id="event-resident-price"
+                type="number"
+                class="form-control"
+                formControlName="residentPrice"
+                min="0"
+                [class.is-invalid]="invalid('residentPrice')"
+              />
+              <div class="invalid-feedback">
+                {{
+                  form.controls.residentPrice.errors?.['server'] ??
+                    'Indica el precio (0 si es gratis para el residente).'
+                }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label required" for="event-guest-price">Precio por invitado (COP)</label>
+              <input
+                id="event-guest-price"
+                type="number"
+                class="form-control"
+                formControlName="guestPrice"
+                min="0"
+                [class.is-invalid]="invalid('guestPrice')"
+              />
+              <div class="invalid-feedback">Indica el precio por invitado.</div>
+            </div>
+          }
+
+          @if (!isEdit()) {
+            <div class="col-12">
+              <label class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" formControlName="enabled" />
+                <span class="form-check-label">Publicar ahora (visible para los residentes)</span>
+              </label>
+              <small class="form-hint">
+                Si lo dejas apagado queda como borrador. Al publicarlo por primera vez se avisa al conjunto.
+              </small>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end">
+      <a [routerLink]="isEdit() ? ['/events', id] : ['/events']" class="btn btn-link link-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving() || uploadingImage()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+        }
+        {{ isEdit() ? 'Guardar cambios' : 'Crear evento' }}
+      </button>
+    </div>
+  </form>
+}

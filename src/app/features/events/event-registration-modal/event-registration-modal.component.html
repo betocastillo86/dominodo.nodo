@@ -1,0 +1,167 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="modal-header">
+    <h5 class="modal-title">{{ registration() ? 'Editar inscripción' : 'Inscribir apartamento' }}</h5>
+    <button
+      type="button"
+      class="btn-close"
+      aria-label="Cerrar"
+      [disabled]="saving()"
+      (click)="activeModal.dismiss()"
+    ></button>
+  </div>
+
+  <div class="modal-body">
+    @if (error(); as message) {
+      <div class="alert alert-danger" role="alert">{{ message }}</div>
+    }
+
+    @if (event(); as e) {
+      <div class="text-secondary small mb-3">
+        {{ e.name }}
+        @if (e.remainingCapacity !== null) {
+          · {{ e.remainingCapacity }} cupo(s) disponible(s)
+        }
+        @if (e.maxPeoplePerApartment) {
+          · máximo {{ e.maxPeoplePerApartment }} por apartamento
+        }
+      </div>
+    }
+
+    @if (registration()) {
+      <div class="mb-3">
+        <div class="form-label">Apartamento</div>
+        <div class="fw-bold">{{ apartmentName() || '—' }}</div>
+        <small class="form-hint">El apartamento y el titular no se cambian: cancela la inscripción y crea otra.</small>
+      </div>
+    } @else {
+      <div class="row">
+        <div class="col-12 col-md-6 mb-3">
+          <label class="form-label required">Apartamento</label>
+          <app-search-select
+            formControlName="apartmentId"
+            [search]="searchApartments"
+            placeholder="Buscar por apartamento"
+            clearLabel="Quitar apartamento"
+          />
+          @if (invalid('apartmentId')) {
+            <div class="text-danger small mt-1">
+              {{ form.controls.apartmentId.errors?.['server'] ?? 'Elige el apartamento.' }}
+            </div>
+          }
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+          <label class="form-label required" for="registration-holder">Titular</label>
+          @if (residentsLoading()) {
+            <app-spinner />
+          } @else {
+            <select
+              id="registration-holder"
+              class="form-select"
+              formControlName="holder"
+              [class.is-invalid]="invalid('holder')"
+            >
+              <option [ngValue]="null" disabled>
+                {{ hasApartment() ? 'Selecciona al residente' : 'Primero elige el apartamento' }}
+              </option>
+              @for (resident of residents(); track resident.id) {
+                <option [ngValue]="resident.userId" [disabled]="!resident.livesHere">
+                  {{ residentLabel(resident) }}
+                </option>
+              }
+            </select>
+            <div class="invalid-feedback">
+              {{ form.controls.holder.errors?.['server'] ?? 'Elige quién queda como titular.' }}
+            </div>
+          }
+          @if (residentsError(); as message) {
+            <div class="text-danger small mt-1">{{ message }}</div>
+          }
+          <small class="form-hint">
+            Ve la inscripción en Domi y recibe sus avisos. Solo puede serlo quien vive en el apartamento.
+          </small>
+        </div>
+      </div>
+    }
+
+    <div class="mb-2 d-flex align-items-center justify-content-between">
+      <label class="form-label required mb-0">Asistentes</label>
+      <span class="text-secondary small">
+        {{ totalPeople() }} persona(s)
+        @if (showsGuestFlag()) {
+          · {{ guestCount() }} invitado(s)
+        }
+      </span>
+    </div>
+
+    <div formArrayName="attendees">
+      @for (group of form.controls.attendees.controls; track group; let i = $index) {
+        <div class="row g-2 align-items-start mb-2" [formGroupName]="i">
+          <div class="col">
+            <input
+              type="text"
+              class="form-control"
+              formControlName="name"
+              [maxlength]="nameMaxLength"
+              [attr.aria-label]="'Nombre del asistente ' + (i + 1)"
+              [class.is-invalid]="attendeeInvalid(i)"
+              placeholder="Nombre completo"
+            />
+            @if (attendeeInvalid(i)) {
+              <div class="invalid-feedback d-block">Escribe el nombre del asistente.</div>
+            }
+          </div>
+          @if (showsGuestFlag()) {
+            <div class="col-auto pt-2">
+              <label class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" formControlName="isGuest" />
+                <span class="form-check-label">Invitado</span>
+              </label>
+            </div>
+          }
+          <div class="col-auto">
+            <button
+              type="button"
+              class="btn btn-icon btn-outline-danger"
+              aria-label="Quitar asistente"
+              [disabled]="form.controls.attendees.length === 1"
+              (click)="removeAttendee(i)"
+            >
+              <tabler-icon name="trash" />
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline-primary btn-sm"
+      [disabled]="form.controls.attendees.length >= maxAttendees"
+      (click)="addAttendee()"
+    >
+      <tabler-icon name="user-plus" class="me-1" />
+      Agregar asistente
+    </button>
+
+    @if (expectedAmount() !== null) {
+      <div class="alert alert-info mt-3 mb-0">
+        Valor esperado: <strong>{{ formatPrice(expectedAmount()) }}</strong>
+        <div class="small">
+          El pago se verifica por fuera; la administración confirma la inscripción.
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-link link-secondary" [disabled]="saving()" (click)="activeModal.dismiss()">
+      Cancelar
+    </button>
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+      }
+      {{ registration() ? 'Guardar cambios' : 'Inscribir' }}
+    </button>
+  </div>
+</form>

@@ -75,6 +75,13 @@ export class NavbarComponent {
       feature: 'Announcements',
     },
     {
+      label: 'Eventos',
+      path: '/events',
+      icon: 'confetti',
+      permission: 'events.view',
+      feature: 'Events',
+    },
+    {
       label: 'Visitantes',
       path: '/visits',
       icon: 'user-check',

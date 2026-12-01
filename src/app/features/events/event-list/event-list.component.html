@@ -1,0 +1,77 @@
+<app-page-header [title]="'Eventos'" [pretitle]="'Comunidad'">
+  @if (canCreate()) {
+    <div actions>
+      <a routerLink="/events/new" class="btn btn-primary">
+        <tabler-icon name="plus" class="me-1" />
+        Nuevo evento
+      </a>
+    </div>
+  }
+</app-page-header>
+
+<div class="card">
+  <div class="card-header">
+    <form [formGroup]="filters" class="row g-2 w-100">
+      <div class="col-12 col-md-6 col-lg-4">
+        <input
+          type="search"
+          class="form-control"
+          formControlName="search"
+          placeholder="Buscar por nombre o lugar"
+          aria-label="Buscar por nombre o lugar"
+        />
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <select class="form-select" formControlName="timing" aria-label="Fecha del evento">
+          @for (opt of timingOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <select class="form-select" formControlName="enabled" aria-label="Estado de publicación">
+          <option value="">Todos los estados</option>
+          <option value="true">Habilitados</option>
+          <option value="false">Deshabilitados</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <select class="form-select" formControlName="full" aria-label="Cupo">
+          <option value="">Cualquier cupo</option>
+          <option value="true">Con cupo lleno</option>
+          <option value="false">Con cupo disponible</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <select class="form-select" formControlName="hasPending" aria-label="Inscripciones pendientes">
+          <option value="">Pendientes: todos</option>
+          <option value="true">Con pendientes</option>
+          <option value="false">Sin pendientes</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <input type="date" class="form-control" formControlName="from" aria-label="Desde" />
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <input type="date" class="form-control" formControlName="to" aria-label="Hasta" />
+      </div>
+      <div class="col-auto">
+        <button type="button" class="btn btn-link" (click)="clearFilters()">
+          <tabler-icon name="filter-off" class="me-1" />
+          Limpiar filtros
+        </button>
+      </div>
+    </form>
+  </div>
+  <app-data-table
+    [columns]="columns()"
+    [rows]="service.items()"
+    [paging]="service.paging()"
+    [loading]="service.loading()"
+    [error]="service.error()"
+    [rowKey]="rowKey"
+    [actionLink]="rowLink"
+    [actionIcon]="'eye'"
+    (pageChange)="onPageChange($event)"
+  />
+</div>

@@ -88,6 +88,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'events',
+        canActivate: [permissionGuard('events.view')],
+        loadChildren: () => import('./features/events/events.routes').then((m) => m.eventsRoutes),
+      },
+      {
         path: 'visits',
         canActivate: [permissionGuard('visits.view')],
         loadChildren: () => import('./features/visits/visits.routes').then((m) => m.visitsRoutes),
