@@ -62,25 +62,11 @@
   </app-page-header>
 
   <div class="card mb-3">
-    <div class="card-header d-flex flex-wrap gap-2 align-items-center">
-      @if (e.isEnabled) {
-        <span class="badge bg-blue-lt">{{ timingLabel(e) }}</span>
-      } @else {
+    @if (!e.isEnabled) {
+      <div class="card-header">
         <span class="badge bg-yellow-lt">Deshabilitado</span>
-      }
-      <span [class]="registrationsOpen(e) ? 'badge bg-green-lt' : 'badge bg-secondary-lt'">
-        Inscripciones {{ registrationsOpen(e) ? 'abiertas' : 'cerradas' }}
-      </span>
-      @if (occupancy(); as o) {
-        <span [class]="o.badge" title="Cupos permitidos / personas inscritas">Cupos {{ o.label }}</span>
-      }
-      @if (e.requiresConfirmation) {
-        <span class="badge bg-purple-lt">Requiere confirmación</span>
-      }
-      @if (e.requiresPayment) {
-        <span class="badge bg-orange-lt">Con costo</span>
-      }
-    </div>
+      </div>
+    }
     <div class="card-body">
       <div class="row g-4">
         @if (e.imageUrl) {
@@ -89,29 +75,74 @@
           </div>
         }
         <div class="col-12" [class.col-md-8]="!!e.imageUrl">
+          <!-- Cupos first, with the dates beside it: what the admin checks at a glance. -->
           <div class="row g-3 mb-3">
-            <div class="col-6 col-lg-3">
-              <div class="fw-bold">Inicio</div>
-              <div>{{ formatDateTime(e.startsAtUtc) }}</div>
+            @if (occupancy(); as o) {
+              <div class="col-12 col-md-6 col-xl-4">
+                <div class="border rounded p-3" title="Cupos permitidos / personas inscritas">
+                  <div class="subheader">Cupos</div>
+                  <div class="d-flex align-items-baseline">
+                    <div class="h1 mb-0 me-2">{{ o.label }}</div>
+                    @if (o.percent != null) {
+                      <div class="ms-auto" [class]="'text-' + o.color">{{ o.percent }} %</div>
+                    }
+                  </div>
+                  @if (o.percent != null) {
+                    <div class="progress progress-sm my-2">
+                      <div
+                        class="progress-bar"
+                        [class]="'bg-' + o.color"
+                        [style.width.%]="o.percent"
+                        role="progressbar"
+                        [attr.aria-valuenow]="o.percent"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-label="Ocupación de cupos"
+                      ></div>
+                    </div>
+                    <div class="text-secondary">
+                      {{ o.remaining === 1 ? '1 disponible' : o.remaining + ' disponibles' }}
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+            <div class="col-12 col-md">
+              <div class="row g-3">
+                <div class="col-6">
+                  <div class="fw-bold">Inicio</div>
+                  <div>{{ formatDateTime(e.startsAtUtc) }}</div>
+                </div>
+                <div class="col-6">
+                  <div class="fw-bold">Fin</div>
+                  <div>{{ formatDateTime(e.endsAtUtc) }} ({{ e.durationHours }} h)</div>
+                </div>
+                <div class="col-6">
+                  <div class="fw-bold">Cierre de inscripciones</div>
+                  <div>{{ formatDateTime(e.effectiveRegistrationClosesAtUtc) }}</div>
+                </div>
+                @if (e.maxPeoplePerApartment) {
+                  <div class="col-6">
+                    <div class="fw-bold">Máx. por apartamento</div>
+                    <div>{{ e.maxPeoplePerApartment }} personas</div>
+                  </div>
+                }
+              </div>
             </div>
-            <div class="col-6 col-lg-3">
-              <div class="fw-bold">Fin</div>
-              <div>{{ formatDateTime(e.endsAtUtc) }} ({{ e.durationHours }} h)</div>
-            </div>
+          </div>
+          <div class="row g-3 mb-3">
             <div class="col-6 col-lg-3">
               <div class="fw-bold">Lugar</div>
               <div>{{ e.place }}</div>
             </div>
             <div class="col-6 col-lg-3">
-              <div class="fw-bold">Cierre de inscripciones</div>
-              <div>{{ formatDateTime(e.effectiveRegistrationClosesAtUtc) }}</div>
+              <div class="fw-bold">Requiere confirmación</div>
+              <div>{{ e.requiresConfirmation ? 'Sí' : 'No' }}</div>
             </div>
-            @if (e.maxPeoplePerApartment) {
-              <div class="col-6 col-lg-3">
-                <div class="fw-bold">Máx. por apartamento</div>
-                <div>{{ e.maxPeoplePerApartment }} personas</div>
-              </div>
-            }
+            <div class="col-6 col-lg-3">
+              <div class="fw-bold">Con costo</div>
+              <div>{{ e.requiresPayment ? 'Sí' : 'No' }}</div>
+            </div>
             @if (e.requiresPayment) {
               <div class="col-6 col-lg-3">
                 <div class="fw-bold">Precio residente</div>

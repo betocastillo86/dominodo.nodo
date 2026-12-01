@@ -20,11 +20,15 @@ export function occupancyLabel(capacity: number | null, taken: number | null): s
 }
 
 /** Green while there is room, orange when nearly full, red when completely taken. */
+export function occupancyColor(capacity: number | null, taken: number | null): string {
+  if (capacity == null || taken == null) return 'secondary';
+  if (taken >= capacity) return 'red';
+  if (taken / capacity >= OCCUPANCY_WARNING_RATIO) return 'orange';
+  return 'green';
+}
+
 export function occupancyBadgeClass(capacity: number | null, taken: number | null): string {
-  if (capacity == null || taken == null) return 'badge bg-secondary-lt';
-  if (taken >= capacity) return 'badge bg-red-lt';
-  if (taken / capacity >= OCCUPANCY_WARNING_RATIO) return 'badge bg-orange-lt';
-  return 'badge bg-green-lt';
+  return `badge bg-${occupancyColor(capacity, taken)}-lt`;
 }
 
 export const REGISTRATION_STATUS_LABEL: Record<EventRegistrationStatus, string> = {

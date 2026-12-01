@@ -37,13 +37,11 @@ import { apartmentLabel } from '../../apartments/data-access/apartment.models';
 import { APARTMENTS_VIEW } from '../../apartments/data-access/apartment.permissions';
 import { formatDateTime } from '../../announcements/shared/format-date';
 import {
-  eventTimingLabel,
   formatPrice,
-  occupancyBadgeClass,
+  occupancyColor,
   occupancyLabel,
   REGISTRATION_STATUS_BADGE,
   REGISTRATION_STATUS_LABEL,
-  registrationsOpen,
 } from '../data-access/event-format';
 import {
   EVENT_REVIEW_COMMENT_MAX_LENGTH,
@@ -128,8 +126,6 @@ export class EventDetailComponent implements OnInit {
 
   readonly formatDateTime = formatDateTime;
   readonly formatPrice = formatPrice;
-  readonly timingLabel = eventTimingLabel;
-  readonly registrationsOpen = registrationsOpen;
 
   readonly statusOptions: readonly { value: EventRegistrationStatus | ''; label: string }[] = [
     { value: '', label: 'Todas las inscripciones' },
@@ -144,7 +140,13 @@ export class EventDetailComponent implements OnInit {
     const e = this.event();
     if (!e) return null;
     const taken = e.capacity == null ? null : e.capacity - (e.remainingCapacity ?? 0);
-    return { label: occupancyLabel(e.capacity, taken), badge: occupancyBadgeClass(e.capacity, taken) };
+    return {
+      label: occupancyLabel(e.capacity, taken),
+      color: occupancyColor(e.capacity, taken),
+      // No bar without a capacity: "Sin límite" has nothing to fill.
+      percent: e.capacity && taken != null ? Math.min(100, Math.round((taken / e.capacity) * 100)) : null,
+      remaining: e.remainingCapacity,
+    };
   });
 
   private readonly actionsTpl = viewChild<TemplateRef<{ $implicit: EventRegistration }>>('actionsTpl');
