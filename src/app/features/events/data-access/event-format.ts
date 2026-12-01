@@ -57,8 +57,3 @@ export function eventTimingLabel(event: Pick<EventListItem, 'startsAtUtc' | 'end
 export function registrationsOpen(event: Pick<EventListItem, 'effectiveRegistrationClosesAtUtc'>): boolean {
   return Date.now() < new Date(event.effectiveRegistrationClosesAtUtc).getTime();
 }
-
-/** True when a rich-text value carries any visible text (an empty editor emits `<p></p>`). */
-export function hasVisibleText(html: string | null | undefined): boolean {
-  return !!html && html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim().length > 0;
-}

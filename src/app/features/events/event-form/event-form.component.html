@@ -89,37 +89,31 @@
           </div>
 
           <div class="col-12">
-            <label class="form-label required" id="event-description-label">Descripción</label>
-            <app-rich-text-editor
+            <label class="form-label required" for="event-description">Descripción</label>
+            <textarea
+              id="event-description"
+              class="form-control"
+              rows="6"
               formControlName="description"
-              labelledBy="event-description-label"
+              [maxlength]="descriptionMaxLength"
+              [class.is-invalid]="invalid('description')"
               placeholder="Cuéntales a los residentes de qué trata el evento"
-              minHeight="9rem"
-              [maxLength]="descriptionMaxLength"
-            />
-            @if (invalid('description')) {
-              <div class="text-danger small mt-1">
-                @if (form.controls.description.hasError('maxlength')) {
-                  La descripción supera los {{ descriptionMaxLength }} caracteres.
-                } @else {
-                  {{ form.controls.description.errors?.['server'] ?? 'Escribe la descripción del evento.' }}
-                }
-              </div>
-            }
+            ></textarea>
+            <div class="invalid-feedback">
+              {{ form.controls.description.errors?.['server'] ?? 'Escribe la descripción del evento.' }}
+            </div>
           </div>
 
           <div class="col-12">
-            <label class="form-label" id="event-rules-label">Reglas</label>
-            <app-rich-text-editor
+            <label class="form-label" for="event-rules">Reglas</label>
+            <textarea
+              id="event-rules"
+              class="form-control"
+              rows="4"
               formControlName="rules"
-              labelledBy="event-rules-label"
+              [maxlength]="rulesMaxLength"
               placeholder="Opcional. Ej.: Disfraz obligatorio para los niños"
-              minHeight="7rem"
-              [maxLength]="rulesMaxLength"
-            />
-            @if (form.controls.rules.hasError('maxlength')) {
-              <div class="text-danger small mt-1">Las reglas superan los {{ rulesMaxLength }} caracteres.</div>
-            }
+            ></textarea>
           </div>
 
           <div class="col-12">

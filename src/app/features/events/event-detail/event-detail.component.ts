@@ -27,7 +27,6 @@ import { toMessage } from '../../../core/http/problem-details';
 import { PagedResult } from '../../../core/models/paged-result';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
-import { RichTextPipe } from '../../../shared/ui/rich-text/rich-text.pipe';
 import { SpinnerComponent } from '../../../shared/ui/spinner/spinner.component';
 import {
   DataTableComponent,
@@ -81,7 +80,6 @@ type ReviewKind = 'confirm' | 'reject';
     PageHeaderComponent,
     SpinnerComponent,
     DataTableComponent,
-    RichTextPipe,
     NgbDropdown,
     NgbDropdownToggle,
     NgbDropdownMenu,
@@ -93,6 +91,10 @@ type ReviewKind = 'confirm' | 'reject';
   styles: `
     .actions-toggle::after {
       display: none;
+    }
+    /* Description and rules are plain text: keep the line breaks the admin typed. */
+    .text-pre-line {
+      white-space: pre-line;
     }
   `,
 })

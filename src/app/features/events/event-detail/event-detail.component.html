@@ -156,11 +156,11 @@
           </div>
 
           <div class="fw-bold">Descripción</div>
-          <div class="mb-3" [innerHTML]="e.description | richText"></div>
+          <div class="mb-3 text-pre-line">{{ e.description }}</div>
 
           @if (e.rules) {
             <div class="fw-bold">Reglas</div>
-            <div [innerHTML]="e.rules | richText"></div>
+            <div class="text-pre-line">{{ e.rules }}</div>
           }
         </div>
       </div>

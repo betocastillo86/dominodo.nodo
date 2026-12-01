@@ -21,14 +21,12 @@ import { TablerIconComponent } from 'angular-tabler-icons';
 import { finalize, Observable } from 'rxjs';
 import { errorCode, toMessage, translateFieldError } from '../../../core/http/problem-details';
 import { NotificationService } from '../../../core/notifications/notification.service';
-import { RichTextEditorComponent } from '../../../shared/ui/rich-text-editor/rich-text-editor.component';
 import { SpinnerComponent } from '../../../shared/ui/spinner/spinner.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import {
   fromDatetimeLocal,
   toDatetimeLocal,
 } from '../../announcements/shared/format-date';
-import { hasVisibleText } from '../data-access/event-format';
 import {
   CreateEventRequest,
   EVENT_DESCRIPTION_MAX_LENGTH,
@@ -69,9 +67,9 @@ function closesBeforeStartValidator(group: AbstractControl): ValidationErrors | 
   return start && closes && closes > start ? { closesAfterStart: true } : null;
 }
 
-/** The rich-text description must carry visible text — an empty editor emits `<p></p>`. */
-function visibleTextValidator(control: AbstractControl): ValidationErrors | null {
-  return hasVisibleText(control.value) ? null : { required: true };
+/** Required, and whitespace alone does not count as text. */
+function notBlankValidator(control: AbstractControl): ValidationErrors | null {
+  return (control.value ?? '').trim() ? null : { required: true };
 }
 
 /**
@@ -100,7 +98,6 @@ function visibleTextValidator(control: AbstractControl): ValidationErrors | null
     TablerIconComponent,
     PageHeaderComponent,
     SpinnerComponent,
-    RichTextEditorComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './event-form.component.html',
@@ -161,7 +158,7 @@ export class EventFormComponent implements OnInit {
         Validators.pattern(/^\d+$/),
       ]),
       description: this.fb.nonNullable.control('', [
-        visibleTextValidator,
+        notBlankValidator,
         Validators.maxLength(EVENT_DESCRIPTION_MAX_LENGTH),
       ]),
       rules: this.fb.nonNullable.control('', [Validators.maxLength(EVENT_RULES_MAX_LENGTH)]),
@@ -263,8 +260,8 @@ export class EventFormComponent implements OnInit {
     const raw = this.form.getRawValue();
     const body: EventRequest = {
       name: raw.name.trim(),
-      description: raw.description,
-      rules: hasVisibleText(raw.rules) ? raw.rules : null,
+      description: raw.description.trim(),
+      rules: raw.rules.trim() || null,
       place: raw.place.trim(),
       startsAtUtc: fromDatetimeLocal(raw.startsAt)!,
       durationHours: raw.durationHours,
