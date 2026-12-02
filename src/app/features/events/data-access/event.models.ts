@@ -59,6 +59,8 @@ export interface EventDetail extends EventListItem {
   rules: string | null;
   /** Capacity minus live people, floored at 0; null without capacity. */
   remainingCapacity: number | null;
+  /** People of live (Pending/Confirmed) registrations, with or without capacity. */
+  registeredPeople: number;
   myRegistration: EventRegistrationSummary | null;
 }
 

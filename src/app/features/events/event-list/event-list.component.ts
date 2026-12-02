@@ -34,7 +34,7 @@ const toBool = (value: string): boolean | null => (value === '' ? null : value =
 
 /**
  * Events list. Server-side filters + paging via the shared DataTable. The
- * "Cupos" column reads `capacity/taken` and goes green → orange → red as the
+ * "Cupos" column reads `taken/capacity` (just `taken` without a capacity) and goes green → orange → red as the
  * event fills up (see `event-format.ts`).
  */
 @Component({
@@ -91,7 +91,7 @@ export class EventListComponent implements OnInit {
       { header: 'Lugar', value: (e) => e.place, class: 'table-cell-wrap' },
       {
         header: 'Cupos',
-        hint: 'Cupos permitidos / personas inscritas (pendientes y confirmadas). Verde: hay cupo · naranja: casi lleno · rojo: lleno.',
+        hint: 'Personas inscritas (pendientes y confirmadas) / cupos permitidos; sin límite, solo las inscritas. Verde: hay cupo · naranja: casi lleno · rojo: lleno.',
         value: (e) => occupancyLabel(e.capacity, taken[e.id] ?? null),
         badgeClass: (e) => occupancyBadgeClass(e.capacity, taken[e.id] ?? null),
         class: 'text-center',

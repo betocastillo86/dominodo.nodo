@@ -1,4 +1,4 @@
-import { EventListItem, EventRegistrationStatus } from './event.models';
+import { EventDetail, EventListItem, EventRegistrationStatus } from './event.models';
 
 /** From this share of the capacity taken, the cupo turns orange. */
 export const OCCUPANCY_WARNING_RATIO = 0.8;
@@ -13,10 +13,16 @@ export function formatPrice(value: number | null | undefined): string {
   return value == null ? '—' : value === 0 ? 'Gratis' : MONEY.format(value);
 }
 
-/** `capacity/taken`, e.g. `20/18` — allowed first, then taken. */
+/** `taken/capacity`, e.g. `18/20`; without a capacity just the people taken. */
 export function occupancyLabel(capacity: number | null, taken: number | null): string {
-  if (capacity == null) return 'Sin límite';
-  return taken == null ? `${capacity}/…` : `${capacity}/${taken}`;
+  const people = taken ?? '…';
+  return capacity == null ? `${people}` : `${people}/${capacity}`;
+}
+
+/** Live people of the event; derived from `remainingCapacity` on an API that predates `registeredPeople`. */
+export function registeredPeople(event: EventDetail): number | null {
+  if (event.registeredPeople != null) return event.registeredPeople;
+  return event.capacity == null ? null : event.capacity - (event.remainingCapacity ?? 0);
 }
 
 /** Green while there is room, orange when nearly full, red when completely taken. */

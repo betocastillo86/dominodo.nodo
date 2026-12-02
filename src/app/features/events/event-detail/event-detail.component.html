@@ -79,7 +79,7 @@
           <div class="row g-3 mb-3">
             @if (occupancy(); as o) {
               <div class="col-12 col-md-6 col-xl-4">
-                <div class="border rounded p-3" title="Cupos permitidos / personas inscritas">
+                <div class="border rounded p-3" [title]="e.capacity == null ? 'Personas inscritas (sin límite de cupos)' : 'Personas inscritas / cupos permitidos'">
                   <div class="subheader">Cupos</div>
                   <div class="d-flex align-items-baseline">
                     <div class="h1 mb-0 me-2">{{ o.label }}</div>

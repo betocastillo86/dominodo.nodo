@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { TenantFilesService } from '../../../core/files/tenant-files.service';
 import { toMessage } from '../../../core/http/problem-details';
 import { PagedResult } from '../../../core/models/paged-result';
+import { registeredPeople } from './event-format';
 import {
   CreateEventRequest,
   EVENT_IMAGE_CONTENT_TYPES,
@@ -158,17 +159,16 @@ export class EventsService {
     this.takenSub?.unsubscribe();
     this._taken.set({});
 
-    const withCapacity = items.filter((e) => e.capacity != null);
-    if (!withCapacity.length) return;
+    if (!items.length) return;
 
-    this.takenSub = from(withCapacity)
+    this.takenSub = from(items)
       .pipe(
         mergeMap(
           (e) =>
             this.getById(e.id).pipe(
               map((detail) => ({
                 id: e.id,
-                taken: (e.capacity ?? 0) - (detail.remainingCapacity ?? 0),
+                taken: registeredPeople(detail),
               })),
               // A cupo that cannot be read degrades to "…", never breaks the list.
               catchError(() => of(null)),
@@ -177,7 +177,8 @@ export class EventsService {
         ),
       )
       .subscribe((result) => {
-        if (result) this._taken.update((taken) => ({ ...taken, [result.id]: result.taken }));
+        const people = result?.taken;
+        if (result && people != null) this._taken.update((taken) => ({ ...taken, [result.id]: people }));
       });
   }
 }

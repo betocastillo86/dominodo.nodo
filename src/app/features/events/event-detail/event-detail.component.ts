@@ -39,6 +39,7 @@ import {
   formatPrice,
   occupancyColor,
   occupancyLabel,
+  registeredPeople,
   REGISTRATION_STATUS_BADGE,
   REGISTRATION_STATUS_LABEL,
 } from '../data-access/event-format';
@@ -137,15 +138,15 @@ export class EventDetailComponent implements OnInit {
     { value: 'Cancelled', label: 'Canceladas' },
   ];
 
-  /** `capacity/taken` of the whole event, from the detail's remaining capacity. */
+  /** `taken/capacity` of the whole event (just the people taken without a capacity). */
   readonly occupancy = computed(() => {
     const e = this.event();
     if (!e) return null;
-    const taken = e.capacity == null ? null : e.capacity - (e.remainingCapacity ?? 0);
+    const taken = registeredPeople(e);
     return {
       label: occupancyLabel(e.capacity, taken),
       color: occupancyColor(e.capacity, taken),
-      // No bar without a capacity: "Sin límite" has nothing to fill.
+      // No bar without a capacity: there is nothing to fill.
       percent: e.capacity && taken != null ? Math.min(100, Math.round((taken / e.capacity) * 100)) : null,
       remaining: e.remainingCapacity,
     };
