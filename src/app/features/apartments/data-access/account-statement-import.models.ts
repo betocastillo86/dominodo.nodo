@@ -92,7 +92,7 @@ export const ACCOUNT_STATEMENT_MAX_BYTES = 5 * 1024 * 1024;
  * the apartment import. Unlike the statement, a blank cell says nothing: the
  * fee is the unit's configuration, not part of the statement the file replaces.
  */
-export const ACCOUNT_STATEMENT_CSV_HEADER = 'torre;apto;en_mora;saldo_en_mora;valor_administracion';
+export const ACCOUNT_STATEMENT_CSV_HEADER = 'torre;apto;en_mora;saldo_actual;valor_administracion';
 
 /**
  * Three rows covering the cases the format exists for — and the one people trip
@@ -135,7 +135,7 @@ export const ACCOUNT_STATEMENT_COLUMNS: readonly AccountStatementColumnHelp[] = 
     rule: 'si o no. Vacío = no. Es independiente del saldo: una unidad con saldo puede quedar sin marcar.',
   },
   {
-    name: 'saldo_en_mora',
+    name: 'saldo_actual',
     required: 'Si está en mora',
     rule: 'Saldo adeudado; un valor negativo es un saldo a favor. Vacío = 0. Se leen los formatos de Excel en Colombia: 450.000,50 o 450000.',
   },
@@ -155,7 +155,7 @@ const ISSUE_TEXT: Record<string, string> = {
   'AccountStatementImport.FileUnreadable': 'No se pudo leer el archivo. Vuelve a subirlo.',
   'AccountStatementImport.FileTooLarge': 'El archivo supera el máximo de 5 MB.',
   'AccountStatementImport.HeaderInvalid':
-    'Falta el encabezado. La primera fila debe traer las columnas "torre", "apto", "en_mora" y "saldo_en_mora".',
+    'Falta el encabezado. La primera fila debe traer las columnas "torre", "apto", "en_mora" y "saldo_actual".',
   'AccountStatementImport.HeaderLegacyApartment':
     'El archivo usa la columna "apartamento" (por ejemplo A-101), que ya no se lee. Sepárala en dos columnas: "torre" (A) y "apto" (101). Descarga la plantilla o el reporte de apartamentos para ver el formato.',
   'AccountStatementImport.DuplicateApartment':
@@ -169,10 +169,10 @@ const ISSUE_TEXT: Record<string, string> = {
   'AccountStatementImport.TowerTooLong': 'La torre supera los 50 caracteres.',
   'AccountStatementImport.ApartmentNotFound':
     'La unidad no existe en el conjunto. Esta carga solo actualiza unidades existentes; revisa cómo está escrita o créala con la carga masiva de apartamentos.',
-  'AccountStatementImport.BalanceRequired': 'Falta el saldo en mora.',
+  'AccountStatementImport.BalanceRequired': 'Falta el saldo actual.',
   'AccountStatementImport.BalanceInvalid':
     'El saldo no se puede leer como un importe. Usa números, por ejemplo 450000 o 450.000,50.',
-  'AccountStatementImport.BalanceNegative': 'El saldo en mora no puede ser negativo.',
+  'AccountStatementImport.BalanceNegative': 'El saldo actual no puede ser negativo.',
   'AccountStatementImport.OverdueRequired':
     'Falta indicar si está en mora. Usa si o no; no se asume a partir del saldo.',
   'AccountStatementImport.OverdueInvalid': 'El valor de en_mora no es válido. Usa si o no.',
