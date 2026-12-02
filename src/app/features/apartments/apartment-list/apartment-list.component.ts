@@ -10,9 +10,16 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { HttpResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import {
+  NgbDropdown,
+  NgbDropdownItem,
+  NgbDropdownMenu,
+  NgbDropdownToggle,
+} from '@ng-bootstrap/ng-bootstrap';
 import { TablerIconComponent } from 'angular-tabler-icons';
-import { debounceTime, distinctUntilChanged, map } from 'rxjs';
+import { debounceTime, distinctUntilChanged, map, Observable } from 'rxjs';
 import { PermissionStore } from '../../../core/authz/permission.store';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import {
@@ -60,6 +67,10 @@ import { ResidentsLookupService } from '../data-access/residents-lookup.service'
     TablerIconComponent,
     RouterLink,
     NgTemplateOutlet,
+    NgbDropdown,
+    NgbDropdownToggle,
+    NgbDropdownMenu,
+    NgbDropdownItem,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './apartment-list.component.html',
@@ -273,26 +284,29 @@ export class ApartmentListComponent {
 
   /**
    * Downloads every apartment matching the CURRENT filters (not just the page
-   * on screen). A failure is already toasted by the error interceptor.
+   * on screen): the account-statement columns, or the residents in the bulk
+   * import format. A failure is already toasted by the error interceptor.
    */
-  exportCsv(): void {
+  exportCsv(kind: 'statements' | 'residents'): void {
+    const search = this.searchControl.value;
+    const residentUserId = this.residentControl.value;
+    const tower = this.towerControl.value || null;
+    const request: Observable<HttpResponse<Blob>> =
+      kind === 'residents'
+        ? this.service.exportResidents(search, residentUserId, tower)
+        : this.service.export(search, residentUserId, tower, this.isOverdue());
+    const fallbackName = kind === 'residents' ? 'apartamentos-residentes' : 'apartamentos';
+
     this.exporting.set(true);
-    this.service
-      .export(
-        this.searchControl.value,
-        this.residentControl.value,
-        this.towerControl.value || null,
-        this.isOverdue(),
-      )
-      .subscribe({
-        next: (response) => {
-          this.exporting.set(false);
-          if (response.body) {
-            saveBlob(response.body, exportFileName(response.headers.get('Content-Disposition')));
-          }
-        },
-        error: () => this.exporting.set(false),
-      });
+    request.subscribe({
+      next: (response) => {
+        this.exporting.set(false);
+        if (response.body) {
+          saveBlob(response.body, exportFileName(response.headers.get('Content-Disposition'), fallbackName));
+        }
+      },
+      error: () => this.exporting.set(false),
+    });
   }
 
   private reload(page: number): void {
@@ -331,15 +345,15 @@ function joinOrDash(values: string[]): string {
 
 /**
  * The server's own name when CORS exposes `Content-Disposition`; otherwise the
- * same `apartamentos-yyyyMMdd.csv` it would have sent, dated locally.
+ * same `<prefix>-yyyyMMdd.csv` it would have sent, dated locally.
  */
-function exportFileName(contentDisposition: string | null): string {
+function exportFileName(contentDisposition: string | null, prefix: string): string {
   const match = contentDisposition && /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(contentDisposition);
   if (match) return decodeURIComponent(match[1]);
 
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `apartamentos-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.csv`;
+  return `${prefix}-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.csv`;
 }
 
 function saveBlob(blob: Blob, fileName: string): void {

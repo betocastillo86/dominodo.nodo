@@ -124,6 +124,30 @@ export class ApartmentsService {
     });
   }
 
+  /**
+   * Units and their active residents as the BULK IMPORT file
+   * (`GET /apartments/residents/export`, requires apartments.view) — the same 16
+   * columns and Spanish values the apartment import reads, one row per active
+   * residency, so it can be edited in Excel and uploaded back. Honors the list
+   * filters except `isOverdue`, which this endpoint does not take.
+   */
+  exportResidents(
+    search: string,
+    residentUserId: string | null,
+    tower: string | null,
+  ): Observable<HttpResponse<Blob>> {
+    let params = new HttpParams();
+    if (search.trim()) params = params.set('search', search.trim());
+    if (residentUserId) params = params.set('residentUserId', residentUserId);
+    if (tower) params = params.set('tower', tower);
+
+    return this.http.get(`${this.base}/residents/export`, {
+      params,
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
+
   /** One apartment (`GET /apartments/{id}`). Residents come from `listResidents`. */
   getById(id: string): Observable<ApartmentDetailDto> {
     return this.http.get<ApartmentDetailDto>(`${this.base}/${id}`);
