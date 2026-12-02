@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormArray,
   FormControl,
@@ -84,7 +84,7 @@ export class EventRegistrationModalComponent {
   readonly residentsLoading = signal(false);
   readonly residentsError = signal<string | null>(null);
 
-  /** The apartment's ACTIVE residents, those who live there first. */
+  /** The apartment's ACTIVE residents who live there: only they can hold a registration. */
   readonly residents = toSignal(
     this.form.controls.apartmentId.valueChanges.pipe(
       tap(() => {
@@ -95,11 +95,7 @@ export class EventRegistrationModalComponent {
         if (!apartmentId) return of<ResidentDto[]>([]);
         this.residentsLoading.set(true);
         return this.apartmentOptions.residents(apartmentId).pipe(
-          map((all) =>
-            all
-              .filter((r) => r.isActive)
-              .sort((a, b) => Number(b.livesHere) - Number(a.livesHere)),
-          ),
+          map((all) => all.filter((r) => r.isActive && r.livesHere)),
           catchError((error: HttpErrorResponse) => {
             this.residentsError.set(toMessage(error));
             return of<ResidentDto[]>([]);
@@ -158,6 +154,21 @@ export class EventRegistrationModalComponent {
     return apartment ? apartmentLabel(apartment) : '';
   });
 
+  /** The name last copied from the holder into the first attendee, so a new pick can replace it. */
+  private prefilledName = '';
+
+  constructor() {
+    // The holder is usually the first attendee: prefill their name, but never
+    // overwrite one the staff typed.
+    this.form.controls.holder.valueChanges.pipe(takeUntilDestroyed()).subscribe((userId) => {
+      const first = this.form.controls.attendees.at(0)?.controls.name;
+      if (!first || (first.value.trim() && first.value !== this.prefilledName)) return;
+      const name = this.residents().find((r) => r.userId === userId)?.user?.fullName ?? '';
+      first.setValue(name);
+      this.prefilledName = name;
+    });
+  }
+
   init(event: EventDetail, registration: EventRegistration | null = null): void {
     this.event.set(event);
     this.registration.set(registration);
@@ -195,8 +206,7 @@ export class EventRegistrationModalComponent {
 
   residentLabel(resident: ResidentDto): string {
     const name = resident.user?.fullName ?? 'Residente';
-    const suffix = resident.livesHere ? '' : ' · no vive en el apartamento';
-    return `${name} · ${this.relationLabel[resident.relationType]}${suffix}`;
+    return `${name} · ${this.relationLabel[resident.relationType]}`;
   }
 
   invalid(name: 'apartmentId' | 'holder'): boolean {

@@ -64,7 +64,7 @@
                 {{ hasApartment() ? 'Selecciona al residente' : 'Primero elige el apartamento' }}
               </option>
               @for (resident of residents(); track resident.id) {
-                <option [ngValue]="resident.userId" [disabled]="!resident.livesHere">
+                <option [ngValue]="resident.userId">
                   {{ residentLabel(resident) }}
                 </option>
               }
@@ -75,6 +75,8 @@
           }
           @if (residentsError(); as message) {
             <div class="text-danger small mt-1">{{ message }}</div>
+          } @else if (hasApartment() && !residentsLoading() && residents().length === 0) {
+            <div class="text-warning small mt-1">Nadie vive en este apartamento: no se puede inscribir.</div>
           }
           <small class="form-hint">
             Ve la inscripción en Domi y recibe sus avisos. Solo puede serlo quien vive en el apartamento.
