@@ -405,7 +405,7 @@ export class ApartmentDetailComponent {
     const apartment = this.apartment();
     if (!apartment) return;
 
-    const ref = this.modal.open(ApartmentAnnexesModalComponent, { size: 'lg' });
+    const ref = this.modal.open(ApartmentAnnexesModalComponent);
     (ref.componentInstance as ApartmentAnnexesModalComponent).init(this.id, apartment.annexes);
     ref.result.then(
       () => {

@@ -40,6 +40,10 @@ type VehicleGroup = FormGroup<{ plate: FormControl<string>; model: FormControl<s
  * through `componentInstance`. `PUT /apartments/{id}/annexes` is a full
  * replace, so the three lists are always sent as edited. Closes with no value
  * on success, and is dismissed on cancel.
+ *
+ * Every list always shows at least one box, so there is something to type in
+ * without pressing "Agregar" first. A row left completely empty is not an
+ * annex: it is dropped on save instead of failing validation.
  */
 @Component({
   selector: 'app-apartment-annexes-modal',
@@ -75,6 +79,7 @@ export class ApartmentAnnexesModalComponent {
     for (const vehicle of annexes.vehicles) this.addVehicle(vehicle.plate, vehicle.model ?? '');
     for (const spot of annexes.parkingSpots) this.addLabel(this.form.controls.parkingSpots, spot);
     for (const unit of annexes.storageUnits) this.addLabel(this.form.controls.storageUnits, unit);
+    this.ensureOneRow();
   }
 
   addVehicle(plate = '', model = ''): void {
@@ -109,10 +114,32 @@ export class ApartmentAnnexesModalComponent {
     );
   }
 
+  /** A vehicle row with something typed — an untouched one is never shown as invalid. */
+  hasText(vehicle: VehicleGroup): boolean {
+    const { plate, model } = vehicle.getRawValue();
+    return !!(plate.trim() || model.trim());
+  }
+
+  /** The last row is emptied rather than removed, so the list keeps its box. */
+  removeVehicle(index: number): void {
+    const vehicles = this.form.controls.vehicles;
+    if (vehicles.length > 1) vehicles.removeAt(index);
+    else vehicles.at(0).reset();
+  }
+
+  removeLabel(list: FormArray<FormControl<string>>, index: number): void {
+    if (list.length > 1) list.removeAt(index);
+    else list.at(0).reset();
+  }
+
   submit(): void {
+    this.dropEmptyRows();
     this.submitted.set(true);
     this.error.set(null);
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.ensureOneRow();
+      return;
+    }
 
     const raw = this.form.getRawValue();
     this.saving.set(true);
@@ -125,7 +152,31 @@ export class ApartmentAnnexesModalComponent {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => this.activeModal.close(),
-        error: (error: HttpErrorResponse) => this.error.set(toMessage(error)),
+        error: (error: HttpErrorResponse) => {
+          this.ensureOneRow();
+          this.error.set(toMessage(error));
+        },
       });
+  }
+
+  /** Rows with nothing typed at all; a vehicle with only a model still fails as a missing plate. */
+  private dropEmptyRows(): void {
+    const isEmpty = (value: string) => !value.trim();
+    const vehicles = this.form.controls.vehicles;
+    for (let i = vehicles.length - 1; i >= 0; i--) {
+      const { plate, model } = vehicles.at(i).getRawValue();
+      if (isEmpty(plate) && isEmpty(model)) vehicles.removeAt(i);
+    }
+    for (const list of [this.form.controls.parkingSpots, this.form.controls.storageUnits]) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (isEmpty(list.at(i).value)) list.removeAt(i);
+      }
+    }
+  }
+
+  private ensureOneRow(): void {
+    if (!this.form.controls.vehicles.length) this.addVehicle();
+    if (!this.form.controls.parkingSpots.length) this.addLabel(this.form.controls.parkingSpots);
+    if (!this.form.controls.storageUnits.length) this.addLabel(this.form.controls.storageUnits);
   }
 }
