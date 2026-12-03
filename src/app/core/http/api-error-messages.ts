@@ -238,6 +238,8 @@ export const API_ERROR_MESSAGES: Record<string, ApiErrorMessage> = {
   'Amenity.DuplicatePhotoKey': 'Hay fotos repetidas.',
   'Amenity.FeatureDisabled': 'Este conjunto no tiene habilitadas las áreas sociales.',
   'Amenity.Forbidden': 'No tienes permiso para ver las áreas sociales de este conjunto.',
+  'Amenity.MaxAttendeesPerReservationExceedsOccupancy':
+    'El máximo de personas por reserva no puede superar el aforo máximo del área.',
   'Amenity.MaxOccupancyInvalid': 'El aforo máximo debe ser mayor que cero.',
   'Amenity.NameRequired': 'El nombre es obligatorio.',
   'Amenity.NameTooLong': (p) => tooLong('El nombre', p),
@@ -280,6 +282,8 @@ export const API_ERROR_MESSAGES: Record<string, ApiErrorMessage> = {
       : 'El plazo de cancelación no es válido.';
   },
   'ReservationPolicy.DayOfWeekInvalid': 'Uno de los horarios tiene un día de la semana no válido.',
+  'ReservationPolicy.MaxAttendeesPerReservationInvalid':
+    'El máximo de personas por reserva debe ser mayor que cero.',
   'ReservationPolicy.MaxHoursInvalid': 'La duración máxima no puede ser menor que la mínima.',
   'ReservationPolicy.MaxPerDayPerApartmentInvalid':
     'El límite diario de reservas por apartamento debe ser mayor que cero.',
@@ -318,6 +322,12 @@ export const API_ERROR_MESSAGES: Record<string, ApiErrorMessage> = {
     return max
       ? `El número de asistentes supera el aforo del área (${max} personas).`
       : 'El número de asistentes supera el aforo del área.';
+  },
+  'Reservation.AttendeesExceedPerReservationLimit': (p) => {
+    const max = firstNumber(p);
+    return max
+      ? `Esta área permite máximo ${max} persona(s) por reserva.`
+      : 'El número de asistentes supera el máximo de personas por reserva del área.';
   },
   'Reservation.AttendeesRequired': 'Indica cuántas personas asistirán.',
   'Reservation.BeneficiaryNotResident':

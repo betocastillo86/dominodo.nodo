@@ -91,6 +91,7 @@ const FIELD_LABELS: Record<string, string> = {
   liveshere: 'Vive aquí',
   location: 'Ubicación',
   logokey: 'Logo',
+  maxattendeesperreservation: 'Máximo de personas por reserva',
   maxhours: 'Duración máxima',
   maxoccupancy: 'Aforo máximo',
   maxpeopleperapartment: 'Máximo de personas por apartamento',

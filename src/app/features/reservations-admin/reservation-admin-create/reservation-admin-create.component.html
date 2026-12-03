@@ -32,7 +32,7 @@
         <div class="invalid-feedback">{{ message('amenityId') }}</div>
         @if (amenity(); as a) {
           <small class="form-hint">
-            Aforo: {{ a.maxOccupancy }} personas
+            Máximo por reserva: {{ maxAttendees() }} personas
             @if (priceLabel(); as price) {
               · Valor: {{ price }}
             }
@@ -116,7 +116,7 @@
           formControlName="attendees"
           [class.is-invalid]="invalid('attendees')"
           min="1"
-          [attr.max]="maxOccupancy()"
+          [attr.max]="maxAttendees()"
         />
         <div class="invalid-feedback">{{ message('attendees') }}</div>
       </div>

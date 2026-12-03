@@ -65,6 +65,7 @@ const CODE_TO_CONTROL: Record<string, string> = {
   'Reservation.ApartmentNotFound': 'apartmentId',
   'Reservation.AttendeesRequired': 'attendees',
   'Reservation.AttendeesExceedCapacity': 'attendees',
+  'Reservation.AttendeesExceedPerReservationLimit': 'attendees',
   'Reservation.BeneficiaryNotResident': 'holder',
   'Residency.NotLivingInApartment': 'holder',
 };
@@ -275,10 +276,13 @@ export class ReservationAdminCreateComponent {
   readonly canPickSlots = computed(() => !!this.amenityId() && !!this.date());
   readonly slotMissing = computed(() => this.submitted() && !this.selectedSlot());
 
-  /** The area's capacity, the attendees' ceiling — checked on submit; the API checks it too. */
-  readonly maxOccupancy = computed(() => {
-    const id = this.amenityId();
-    return this.areas()?.find((a) => a.id === id)?.maxOccupancy ?? null;
+  /**
+   * The attendees' ceiling: the area's per-booking cap when it sets one, else its
+   * capacity — checked on submit; the API checks it too (staff included).
+   */
+  readonly maxAttendees = computed(() => {
+    const a = this.amenity();
+    return a ? (a.policy.maxAttendeesPerReservation ?? a.maxOccupancy) : null;
   });
 
   residentLabel(resident: ResidentDto): string {
@@ -308,7 +312,8 @@ export class ReservationAdminCreateComponent {
     if (errors['server']) return errors['server'];
     if (errors['required']) return 'Este campo es obligatorio.';
     if (errors['min']) return 'Debe ser al menos 1.';
-    if (errors['overCapacity']) return `El aforo del área es de ${errors['overCapacity']} personas.`;
+    if (errors['overCapacity'])
+      return `Esta área permite máximo ${errors['overCapacity']} personas por reserva.`;
     return 'Revisa este campo.';
   }
 
@@ -317,7 +322,7 @@ export class ReservationAdminCreateComponent {
     this.error.set(null);
     this.form.markAllAsTouched();
 
-    const max = this.maxOccupancy();
+    const max = this.maxAttendees();
     const attendees = this.form.controls.attendees;
     if (max != null && (attendees.value ?? 0) > max) {
       attendees.setErrors({ overCapacity: max });

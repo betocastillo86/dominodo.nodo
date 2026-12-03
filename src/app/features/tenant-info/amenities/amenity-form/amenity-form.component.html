@@ -91,6 +91,42 @@
               <small class="form-hint">Cuántas personas caben en el área al mismo tiempo.</small>
             </div>
 
+            <div class="mb-3">
+              <label class="form-label" for="maxAttendeesPerReservation">
+                Máximo de personas por reserva
+              </label>
+              <input
+                id="maxAttendeesPerReservation"
+                type="number"
+                min="1"
+                [max]="form.controls.maxOccupancy.value"
+                class="form-control"
+                formControlName="maxAttendeesPerReservation"
+                placeholder="Sin límite propio"
+                [class.is-invalid]="
+                  (form.controls.maxAttendeesPerReservation.invalid &&
+                    form.controls.maxAttendeesPerReservation.touched) ||
+                  form.hasError('attendeesCap')
+                "
+              />
+              @if (form.controls.maxAttendeesPerReservation.hasError('min')) {
+                <div class="invalid-feedback">Ingresa un número mayor a cero.</div>
+              }
+              @if (form.hasError('attendeesCap')) {
+                <div class="invalid-feedback d-block">No puede superar el aforo máximo.</div>
+              }
+              @if (form.controls.maxAttendeesPerReservation.hasError('server')) {
+                <div class="invalid-feedback d-block">
+                  {{ form.controls.maxAttendeesPerReservation.getError('server') }}
+                </div>
+              }
+              <small class="form-hint">
+                Cuántas personas puede declarar una sola reserva. La reserva sigue ocupando el área
+                completa. Déjalo vacío para permitir hasta el aforo máximo. Cambiarlo no afecta las
+                reservas ya hechas.
+              </small>
+            </div>
+
             <div class="form-check form-switch">
               <input
                 class="form-check-input"

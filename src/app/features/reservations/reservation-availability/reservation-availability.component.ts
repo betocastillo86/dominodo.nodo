@@ -331,7 +331,11 @@ export class ReservationAvailabilityComponent implements OnInit {
       (this.ownDetail()?.paymentProofs.length ?? 0) > 0,
   );
 
-  readonly maxAttendees = computed(() => this.amenity()?.maxOccupancy ?? 1);
+  /** The per-booking cap when the area sets one; otherwise the area's occupancy. */
+  readonly maxAttendees = computed(() => {
+    const amenity = this.amenity();
+    return amenity ? (amenity.policy.maxAttendeesPerReservation ?? amenity.maxOccupancy) : 1;
+  });
 
   readonly attendeesValid = computed(() => {
     const value = this.attendees();

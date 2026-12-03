@@ -54,6 +54,13 @@ function hoursRangeValidator(group: AbstractControl): ValidationErrors | null {
   return max != null && min != null && max < min ? { hoursRange: true } : null;
 }
 
+/** The per-booking cap may not exceed the area's occupancy — mirrors `Amenity.CheckInvariants`. */
+function attendeesCapValidator(group: AbstractControl): ValidationErrors | null {
+  const occupancy = group.get('maxOccupancy')?.value;
+  const cap = group.get('maxAttendeesPerReservation')?.value;
+  return cap != null && occupancy != null && cap > occupancy ? { attendeesCap: true } : null;
+}
+
 /**
  * Create/edit form for an amenity ("área social", ADR-0016) — one component for
  * both modes, mirroring the rest of the portal's CRUD forms. Unlike those, the
@@ -131,6 +138,8 @@ export class AmenityFormComponent implements OnInit {
         Validators.maxLength(AMENITY_NAME_MAX_LENGTH),
       ]),
       maxOccupancy: this.fb.nonNullable.control(1, [Validators.required, Validators.min(1)]),
+      // Empty means no cap of its own: a booking may declare up to maxOccupancy.
+      maxAttendeesPerReservation: this.fb.control<number | null>(null, [Validators.min(1)]),
       requiresApproval: this.fb.nonNullable.control(false),
       allowsMultiplePerDay: this.fb.nonNullable.control(false),
       minHours: this.fb.control<number | null>(1, [Validators.min(1)]),
@@ -162,7 +171,7 @@ export class AmenityFormComponent implements OnInit {
       // API's `openingHours` slots by `amenity-schedule.ts`.
       schedules: this.fb.control<string | null>(null),
     },
-    { validators: hoursRangeValidator },
+    { validators: [hoursRangeValidator, attendeesCapValidator] },
   );
 
   /** Gates the inline "falta una foto" / schedule errors until the first save attempt. */
@@ -323,6 +332,7 @@ export class AmenityFormComponent implements OnInit {
         requiresGoodStanding: v.requiresGoodStanding,
         pendingExpiryHours: this.pendingExpiryHours,
         cancelBeforeTotalDays: v.cancelBeforeTotalDays,
+        maxAttendeesPerReservation: v.maxAttendeesPerReservation,
         openingHours: scheduleValueToSlots(v.schedules),
       },
       photoKeys: this.photoKeys(),
@@ -342,6 +352,7 @@ export class AmenityFormComponent implements OnInit {
         this.form.patchValue({
           name: detail.name,
           maxOccupancy: detail.maxOccupancy,
+          maxAttendeesPerReservation: detail.policy.maxAttendeesPerReservation ?? null,
           requiresApproval: detail.requiresApproval,
           allowsMultiplePerDay: detail.policy.allowsMultiplePerDay,
           minHours: detail.policy.minHours,

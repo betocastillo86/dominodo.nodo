@@ -78,6 +78,15 @@ export interface AmenityPolicy {
    * Pending bookings and staff holding `reservations.cancel` are never bound.
    */
   cancelBeforeTotalDays: number | null;
+  /**
+   * Headcount cap for ONE booking, distinct from the area's `maxOccupancy`
+   * (how many fit in the area). The booking still takes the whole area; this
+   * only limits how many people it may declare. `null` means no cap beyond
+   * `maxOccupancy`; when set it must be > 0 and ≤ `maxOccupancy` (else
+   * `400 Amenity.MaxAttendeesPerReservationExceedsOccupancy`). Lowering it does
+   * not touch existing bookings.
+   */
+  maxAttendeesPerReservation: number | null;
   openingHours: AmenityOpeningHoursSlot[];
 }
 
