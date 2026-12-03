@@ -60,6 +60,8 @@ export class ApartmentsService {
    * `isOverdue` = true keeps only units flagged in arrears; false keeps EVERY
    * other unit, those that never received an account statement included
    * (API ADR-0025, 2026-11-25 amendment). Null sends nothing.
+   *
+   * Always asks for `primaryOwner` (`includePrimaryOwner`): the list shows it.
    */
   list(
     page: number,
@@ -77,7 +79,8 @@ export class ApartmentsService {
       .set('page', page)
       .set('pageSize', pageSize)
       .set('sortBy', sort.sortBy)
-      .set('direction', sort.direction);
+      .set('direction', sort.direction)
+      .set('includePrimaryOwner', true);
     if (search.trim()) params = params.set('search', search.trim());
     if (residentUserId) params = params.set('residentUserId', residentUserId);
     if (tower) params = params.set('tower', tower);
@@ -187,6 +190,20 @@ export class ApartmentsService {
    */
   inviteResident(body: InviteResidentRequest): Observable<InviteResidentResponse> {
     return this.http.post<InviteResidentResponse>(`${this.membershipsBase}/invite`, body);
+  }
+
+  /**
+   * Make an active owner the apartment's primary owner
+   * (`PUT /apartments/{id}/residents/{residentId}/primary-owner`, requires
+   * apartments.edit) → 204. Idempotent; moves the mark from any previous one.
+   */
+  setPrimaryOwner(apartmentId: string, residentId: string): Observable<void> {
+    return this.http.put<void>(`${this.base}/${apartmentId}/residents/${residentId}/primary-owner`, null);
+  }
+
+  /** Remove the mark (`DELETE …/primary-owner`) → 204; a no-op if it was not the primary. */
+  clearPrimaryOwner(apartmentId: string, residentId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${apartmentId}/residents/${residentId}/primary-owner`);
   }
 
   /**

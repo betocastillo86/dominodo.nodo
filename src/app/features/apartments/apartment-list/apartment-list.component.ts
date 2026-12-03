@@ -163,25 +163,33 @@ export class ApartmentListComponent {
   private readonly plateCell = viewChild<TemplateRef<{ $implicit: ApartmentDto }>>('plateCell');
   private readonly parkingCell = viewChild<TemplateRef<{ $implicit: ApartmentDto }>>('parkingCell');
   private readonly storageCell = viewChild<TemplateRef<{ $implicit: ApartmentDto }>>('storageCell');
+  private readonly primaryOwnerCell = viewChild<TemplateRef<{ $implicit: ApartmentDto }>>('primaryOwnerCell');
 
   readonly columns = computed<readonly TableColumn<ApartmentDto>[]>(() => [
     {
       header: 'Torre',
       value: (a) => a.tower ?? '—',
       sortKey: 'Tower' satisfies ApartmentSortBy,
-      class: 'w-1 text-nowrap text-secondary',
+      class: 'w-1 text-nowrap text-center text-secondary',
     },
     {
       header: 'Apartamento',
       value: (a) => a.number,
-      class: 'w-1 text-nowrap fw-medium',
+      class: 'w-1 text-nowrap text-center fw-medium',
       sortKey: 'Number' satisfies ApartmentSortBy,
     },
     {
       header: 'Estado',
       value: (a) => APARTMENT_STATUS_LABEL[a.status],
       badgeClass: (a) => APARTMENT_STATUS_BADGE[a.status],
-      class: 'w-1 text-nowrap',
+      class: 'w-1 text-nowrap text-center',
+    },
+    {
+      header: 'Propietario principal',
+      value: (a) => a.primaryOwner?.fullName ?? '—',
+      class: 'text-nowrap text-center',
+      hint: 'Contacto de la administración para la unidad. Se marca en el detalle o en la carga masiva.',
+      cellTemplate: this.primaryOwnerCell(),
     },
     // Annexes (ADR-0029): what the search box also matches. "—" = none registered.
     // No fixed width: the three share the room the compact columns leave over.
@@ -207,7 +215,7 @@ export class ApartmentListComponent {
     {
       header: 'Administración',
       value: (a) => (a.administrationFee !== null ? formatMoney(a.administrationFee) : '—'),
-      class: 'w-1 text-nowrap text-end',
+      class: 'w-1 text-nowrap text-center',
       hint: 'Valor mensual de la administración. Vacío si no se ha configurado.',
     },
     // Two columns because the figures are independent (ADR-0025): a unit with a
@@ -216,7 +224,7 @@ export class ApartmentListComponent {
       header: 'Saldo actual',
       sortKey: 'OverdueBalance' satisfies ApartmentSortBy,
       value: (a) => (a.accountStatement ? formatMoney(a.accountStatement.overdueBalance) : '—'),
-      class: 'w-1 text-nowrap text-end',
+      class: 'w-1 text-nowrap text-center',
       hint: 'Según el último estado de cuenta cargado. Vacío si la unidad nunca tuvo uno.',
     },
     {
@@ -229,7 +237,7 @@ export class ApartmentListComponent {
             ? 'badge bg-red-lt'
             : 'badge bg-green-lt'
           : '',
-      class: 'w-1 text-nowrap',
+      class: 'w-1 text-nowrap text-center',
     },
   ]);
 

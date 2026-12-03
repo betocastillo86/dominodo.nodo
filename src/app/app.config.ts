@@ -69,6 +69,8 @@ import {
   IconSend,
   IconSettings,
   IconSpeakerphone,
+  IconStar,
+  IconStarFilled,
   IconTrash,
   IconTrendingDown,
   IconTrendingUp,
@@ -141,6 +143,8 @@ export const appConfig: ApplicationConfig = {
       IconBuilding,
       IconUserPlus,
       IconUserMinus,
+      IconStar,
+      IconStarFilled,
       // Reservations (admin) module — nav icon + the respond action
       IconCalendarEvent,
       IconMessageReply,

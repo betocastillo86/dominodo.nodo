@@ -111,12 +111,13 @@ export const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
  * to the person of the row. The administration fee is NOT here: it moved to the
  * account-statement load (ADR-0030, 2026-11-27 amendment), and a file that
  * still carries `valor_administracion` is rejected whole with
- * `HeaderAdministrationFeeMoved`.
+ * `HeaderAdministrationFeeMoved`. `propietario_principal` (API ADR-0036) is
+ * optional too, and unlike `vive_aqui` an empty cell means no.
  */
 export const IMPORT_CSV_HEADER =
   'torre,numero,tipo,telefono,nombre,apellido,correo,relacion,vive_aqui,' +
   'placas,parqueaderos,depositos,correos_adicionales,' +
-  'telefonos_adicionales,tipo_documento,numero_documento';
+  'telefonos_adicionales,tipo_documento,numero_documento,propietario_principal';
 
 /**
  * Three rows that cover the cases the format exists for: a unit with its owner,
@@ -127,10 +128,10 @@ export const IMPORT_CSV_HEADER =
  */
 export const IMPORT_CSV_SAMPLE_ROWS = [
   'A,101,Apartamento,+573001112233,María,Gómez,maria@correo.com,Propietario,si,' +
-    'ABC123 (Mazda 3)/XYZ789,P12/P13,D3,maria.trabajo@correo.com,+573109998877,CC,1020304050',
+    'ABC123 (Mazda 3)/XYZ789,P12/P13,D3,maria.trabajo@correo.com,+573109998877,CC,1020304050,si',
   'A,101,Apartamento,+573004445566,Juan,Gómez,,Arrendatario,si,' +
-    'ABC123 (Mazda 3)/XYZ789,P12/P13,D3,,,,',
-  'A,102,Apartamento,,,,,,,,P20,,,,,',
+    'ABC123 (Mazda 3)/XYZ789,P12/P13,D3,,,,,',
+  'A,102,Apartamento,,,,,,,,P20,,,,,,',
 ];
 
 /**
@@ -225,6 +226,11 @@ export const IMPORT_COLUMNS: readonly ImportColumnHelp[] = [
     required: 'Con tipo de documento',
     rule: 'Máximo 50 caracteres. Si la persona ya existe y no tiene documento, se completa; si tiene otro, no se reemplaza.',
   },
+  {
+    name: 'propietario_principal',
+    required: 'No',
+    rule: 'si o no. Vacío = no. Marca al contacto principal de la unidad: solo un Propietario con teléfono y una sola fila por unidad. Reemplaza al principal que tenga; dejarla vacía no se lo quita.',
+  },
 ];
 
 // ── Report copy ─────────────────────────────────────────────────────────────
@@ -268,6 +274,12 @@ const ISSUE_TEXT: Record<string, string> = {
   'ApartmentImport.TypeRetired':
     'Parqueadero y Depósito ya no son tipos de unidad. Regístralos en las columnas parqueaderos y depositos de la unidad.',
   'ApartmentImport.LivesHereInvalid': 'El valor de vive_aqui no es válido. Usa si o no.',
+  'ApartmentImport.PrimaryOwnerInvalid':
+    'El valor de propietario_principal no es válido. Usa si o no.',
+  'ApartmentImport.PrimaryOwnerNotOwner':
+    'Solo un Propietario con teléfono puede ser el propietario principal.',
+  'ApartmentImport.PrimaryOwnerDuplicated':
+    'Varias filas marcan un propietario principal para la misma unidad. Deja solo una.',
   'ApartmentImport.RowNotValidated': 'No se pudo validar la fila.',
   'ApartmentImport.RelationInvalid': 'La relación debe ser Propietario o Arrendatario.',
   'ApartmentImport.VehicleInvalid':

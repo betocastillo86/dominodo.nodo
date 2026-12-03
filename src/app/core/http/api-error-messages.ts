@@ -149,6 +149,8 @@ export const API_ERROR_MESSAGES: Record<string, ApiErrorMessage> = {
   'Apartment.VehiclePlateTooLong': (p) => tooLong('La placa', p),
   'ApartmentResident.AlreadyAssigned': 'Esta persona ya es residente activo de este apartamento.',
   'ApartmentResident.AlreadyEnded': 'Esta residencia ya terminó.',
+  'ApartmentResident.NotActive': 'Solo una residencia activa puede ser la del propietario principal.',
+  'ApartmentResident.NotAnOwner': 'Solo un propietario puede ser el propietario principal.',
   'ApartmentResident.NotFound': 'La residencia no existe en este apartamento.',
   'ApartmentResident.UserRequired': 'El residente es obligatorio.',
   'Residency.NotLivingHere': 'No figuras como residente activo de este conjunto.',

@@ -158,6 +158,8 @@ function fieldLabel(property: string): string {
 const CUSTOM_MESSAGES: Record<string, string> = {
   'A logo cannot be set while creating a tenant. Save the branding afterwards.':
     'El logo no se puede definir al crear el conjunto. Guárdalo después en la marca.',
+  'A primary owner must be invited with an apartment.':
+    'El propietario principal debe registrarse con un apartamento.',
   'A RecipientUserId or a RecipientEmail is required.': 'Indica un usuario o un correo destinatario.',
   'An audience filter is required for ByTower / ByApartments announcements.':
     'Selecciona las torres o apartamentos destinatarios.',
@@ -171,6 +173,7 @@ const CUSTOM_MESSAGES: Record<string, string> = {
   'to is required.': 'La fecha final es obligatoria.',
   'fromUtc must be earlier than toUtc.': 'La fecha inicial debe ser anterior a la final.',
   'to cannot be earlier than from.': 'La fecha final no puede ser anterior a la inicial.',
+  'Only an owner can be the primary owner.': 'Solo un propietario puede ser el propietario principal.',
   'Password must contain a digit.': 'La contraseña debe tener al menos un número.',
   'Password must contain a lowercase letter.': 'La contraseña debe tener al menos una minúscula.',
   'Password must contain an uppercase letter.': 'La contraseña debe tener al menos una mayúscula.',

@@ -134,6 +134,15 @@
   <ng-container *ngTemplateOutlet="annexValues; context: { $implicit: a.annexes.storageUnits }" />
 </ng-template>
 
+<ng-template #primaryOwnerCell let-a>
+  @if (a.primaryOwner; as owner) {
+    <div>{{ owner.fullName }}</div>
+    <div class="text-secondary small">{{ owner.phone }}</div>
+  } @else {
+    <span class="text-secondary">—</span>
+  }
+</ng-template>
+
 <ng-template #annexValues let-values>
   @if (values.length === 0) {
     <span class="text-secondary">—</span>

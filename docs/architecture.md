@@ -603,11 +603,18 @@ residency as separate rows in different modules:
 | Picked from the typeahead (already a member) | `POST /apartments/{id}/residents` | `apartments.edit` |
 | New phone → "registrar nueva persona" | `POST /memberships/invite` (`roleId` = Residente) | `memberships.manage` |
 | Remove | `PUT /apartments/{id}/residents/{residentId}/end` | `apartments.edit` |
+| Mark / unmark primary owner (star) | `PUT` / `DELETE /apartments/{id}/residents/{residentId}/primary-owner` | `apartments.edit` |
 
 Inviting someone who already holds a membership returns `409 Membership.AlreadyExists`, which is why the
 first row exists. The invite path links the apartment **asynchronously** (via a domain event), so an
 immediate refetch may not show the new resident yet. Removal disables the **residency** only, keeping it
 as history — the membership is deliberately untouched; the API deactivates it on its own when warranted.
+
+**Primary owner** (API ADR-0036): at most one active `Owner` per apartment is the administration's contact,
+`isPrimaryOwner` on each resident. Both add paths send `isPrimaryOwner` (the checkbox only shows for
+`Propietario`; on the invite path the mark travels with the async link), and marking another owner moves
+it. Ending the residency clears it and nothing is promoted in its place. The list shows it in its own
+column (name + phone) via `GET /apartments?includePrimaryOwner=true`.
 
 The resident filter on the list resolves a phone to a `userId` through `GET /memberships?search=` before
 sending `residentUserId`, because `GET /apartments` has no phone filter. Its `search` matches the
@@ -662,7 +669,8 @@ errors kill the load, row errors kill a row, warnings kill nothing but must stil
 The CSV itself is the one place where the platform speaks **Spanish**: columns are
 `torre,numero,tipo,telefono,nombre,apellido,correo,relacion,vive_aqui` plus seven optional ones from
 API ADR-0030 — the unit's annexes `placas,parqueaderos,depositos` and the person's
-`correos_adicionales,telefonos_adicionales,tipo_documento,numero_documento` — and the values are
+`correos_adicionales,telefonos_adicionales,tipo_documento,numero_documento` — plus `propietario_principal` (API ADR-0036, `si|no`, empty = no; one
+`Propietario` row per unit) — and the values are
 `Apartamento|Casa|Local`, `Propietario|Arrendatario`, `si|no` and `CC|CE|NIT|Pasaporte`. The seven new
 columns hold lists, several values per cell separated by `/` (a vehicle is `PLATE` or `PLATE (Model)`).
 On a reused unit, annexes in the file **replace** the current ones (warning `AnnexesReplaced`); on an

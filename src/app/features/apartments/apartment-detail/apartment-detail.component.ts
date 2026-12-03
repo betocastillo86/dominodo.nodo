@@ -7,6 +7,7 @@ import {
   signal,
   TemplateRef,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
@@ -199,7 +200,12 @@ export class ApartmentDetailComponent {
       validators: [Validators.required],
     }),
     livesHere: new FormControl(true, { nonNullable: true }),
+    /** Owners only; unchecked whenever the relation flips to Renter. */
+    isPrimaryOwner: new FormControl(false, { nonNullable: true }),
   });
+
+  /** Whoever holds the mark now — the add modal names them when it would move. */
+  readonly primaryOwner = computed(() => this.activeResidents().find((r) => r.isPrimaryOwner) ?? null);
 
   /** Typeahead over Active members — matches name, email or phone server-side. */
   readonly searchPeople: SearchSelectFn = (term) =>
@@ -226,6 +232,9 @@ export class ApartmentDetailComponent {
   private readonly requestsPageSize = 10;
 
   constructor() {
+    this.addForm.controls.relationType.valueChanges.pipe(takeUntilDestroyed()).subscribe((relation) => {
+      if (relation !== 'Owner') this.addForm.controls.isPrimaryOwner.setValue(false);
+    });
     this.applyModeValidators();
     this.fetch();
     this.fetchResidents();
@@ -272,12 +281,14 @@ export class ApartmentDetailComponent {
           apartmentId: this.id,
           relationType: value.relationType,
           livesHere: value.livesHere,
+          isPrimaryOwner: value.isPrimaryOwner,
         })
       : this.service.assignResident(this.id, {
           userId: value.userId!,
           relationType: value.relationType,
           livesHere: value.livesHere,
           startDate: today(),
+          isPrimaryOwner: value.isPrimaryOwner,
         });
 
     this.saving.set(true);
@@ -418,6 +429,33 @@ export class ApartmentDetailComponent {
       },
       () => undefined,
     );
+  }
+
+  // ── Primary owner ──────────────────────────────────────────────────────────
+
+  /** Marks the owner as primary (moving the mark from whoever had it), or unmarks them. */
+  togglePrimaryOwner(resident: ResidentDto): void {
+    const name = this.residentName(resident);
+    const op = resident.isPrimaryOwner
+      ? this.service.clearPrimaryOwner(this.id, resident.id)
+      : this.service.setPrimaryOwner(this.id, resident.id);
+
+    this.saving.set(true);
+    op.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.notifications.success(
+          resident.isPrimaryOwner
+            ? `${name} ya no es el propietario principal.`
+            : `${name} es ahora el propietario principal.`,
+        );
+        this.fetchResidents();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.saving.set(false);
+        this.notifications.error(toMessage(error));
+      },
+    });
   }
 
   // ── End residency (double confirmation) ────────────────────────────────────
@@ -584,6 +622,7 @@ export class ApartmentDetailComponent {
       email: '',
       relationType: 'Owner',
       livesHere: true,
+      isPrimaryOwner: false,
     });
     this.submitted.set(false);
     this.formError.set(null);

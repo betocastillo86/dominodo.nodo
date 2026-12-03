@@ -69,6 +69,17 @@ export interface ApartmentDto {
   annexes: ApartmentAnnexesDto;
   /** Monthly administration fee. Null = not configured, which is not the same as 0 (an exempt unit). */
   administrationFee: number | null;
+  /** Only filled with `includePrimaryOwner=true`; null when the unit has none (API ADR-0036). */
+  primaryOwner: PrimaryOwnerDto | null;
+}
+
+/** The unit's primary owner, with the contact data read live from Users. */
+export interface PrimaryOwnerDto {
+  residentId: string;
+  userId: string;
+  fullName: string;
+  phone: string;
+  email: string | null;
 }
 
 /** `GET /apartments/{id}` (`ApartmentDetailDto`). Residents are NOT inline. */
@@ -160,6 +171,12 @@ export interface ResidentDto {
   endDate: string | null;
   isActive: boolean;
   user: ResidentUserDto | null;
+  /**
+   * The apartment's contact owner (API ADR-0036). At most one per apartment,
+   * only an active `Owner`; ending the residency clears it and nothing is
+   * promoted in its place.
+   */
+  isPrimaryOwner: boolean;
 }
 
 /** Body of `POST /apartments/{id}/residents` — the user must ALREADY exist. */
@@ -169,6 +186,8 @@ export interface AssignResidentRequest {
   livesHere: boolean;
   /** `YYYY-MM-DD` or null. */
   startDate: string | null;
+  /** Owners only; moves the mark from any previous primary owner. */
+  isPrimaryOwner: boolean;
 }
 
 /** Body of `PUT /apartments/{id}/residents/{residentId}/end`. `endDate` is required. */
@@ -194,6 +213,8 @@ export interface InviteResidentRequest {
   apartmentId: string;
   relationType: ResidentRelationType;
   livesHere: boolean;
+  /** Owners only; travels with the async apartment link and moves the mark. */
+  isPrimaryOwner: boolean;
 }
 
 /** 201 body of `POST /memberships/invite`. */

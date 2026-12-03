@@ -187,7 +187,12 @@
               <tbody>
                 @for (resident of activeResidents(); track resident.id) {
                   <tr>
-                    <td class="fw-medium">{{ resident.user?.fullName ?? '—' }}</td>
+                    <td class="fw-medium">
+                      {{ resident.user?.fullName ?? '—' }}
+                      @if (resident.isPrimaryOwner) {
+                        <span class="badge bg-yellow-lt ms-1" title="Contacto principal del apartamento">Principal</span>
+                      }
+                    </td>
                     <td class="text-secondary text-nowrap">{{ resident.user?.phone ?? '—' }}</td>
                     <td>
                       <span [class]="relationBadge[resident.relationType]">
@@ -213,6 +218,21 @@
                             (click)="openResidentProfile(resident)"
                           >
                             <tabler-icon name="edit" />
+                          </button>
+                        }
+                        @if (canEdit() && resident.relationType === 'Owner') {
+                          <button
+                            type="button"
+                            class="btn btn-icon btn-sm"
+                            [class.btn-ghost-warning]="resident.isPrimaryOwner"
+                            [class.btn-ghost-secondary]="!resident.isPrimaryOwner"
+                            [attr.aria-label]="resident.isPrimaryOwner ? 'Quitar como propietario principal' : 'Marcar como propietario principal'"
+                            [title]="resident.isPrimaryOwner ? 'Quitar como propietario principal' : 'Marcar como propietario principal'"
+                            [attr.aria-pressed]="resident.isPrimaryOwner"
+                            [disabled]="saving()"
+                            (click)="togglePrimaryOwner(resident)"
+                          >
+                            <tabler-icon [name]="resident.isPrimaryOwner ? 'star-filled' : 'star'" />
                           </button>
                         }
                         @if (canEdit()) {
@@ -468,6 +488,19 @@
         <input type="checkbox" class="form-check-input" formControlName="livesHere" />
         <span class="form-check-label">Vive en el apartamento</span>
       </label>
+
+      @if (addForm.controls.relationType.value === 'Owner') {
+        <label class="form-check mb-0">
+          <input type="checkbox" class="form-check-input" formControlName="isPrimaryOwner" />
+          <span class="form-check-label">Propietario principal</span>
+          <span class="form-check-description">
+            Es el contacto de la administración para este apartamento.
+            @if (primaryOwner(); as current) {
+              Reemplaza a <strong>{{ residentName(current) }}</strong>.
+            }
+          </span>
+        </label>
+      }
 
       <p class="form-hint mt-3 mb-0">El rol asignado será siempre <strong>Residente</strong>.</p>
     </div>
