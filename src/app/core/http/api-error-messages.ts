@@ -127,7 +127,7 @@ export const API_ERROR_MESSAGES: Record<string, ApiErrorMessage> = {
   'Apartment.AnnexSeparatorNotAllowed': 'Los anexos no pueden contener el carácter «|».',
   'Apartment.NotAMember': 'No eres miembro activo de este conjunto.',
   'Apartment.NotFound': 'El apartamento no existe.',
-  'Apartment.NumberRequired': 'El número del apartamento es obligatorio.',
+  'Apartment.NumberInvalid': 'El número del apartamento debe ser un entero entre 1 y 32767.',
   // Annex codes built by interpolation (`Apartment.{ParkingSpot|StorageUnit}…`) are invisible to
   // `check:error-codes`; keep them in step with `ApartmentAnnexes.NormalizeLabels` by hand.
   'Apartment.ParkingSpotRequired': 'Hay un parqueadero sin número.',

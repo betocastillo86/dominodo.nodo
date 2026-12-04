@@ -158,7 +158,7 @@ export const IMPORT_COLUMNS: readonly ImportColumnHelp[] = [
   {
     name: 'numero',
     required: 'Sí',
-    rule: 'Número de la unidad, máximo 50 caracteres. Es la única columna obligatoria.',
+    rule: 'Número de la unidad: un entero entre 1 y 32767, sin letras ni guiones (0101 se lee como 101). Es la única columna obligatoria.',
   },
   {
     name: 'tipo',
@@ -265,7 +265,8 @@ const ISSUE_TEXT: Record<string, string> = {
 
   // Row-level, unit side (Tenants).
   'ApartmentImport.NumberRequired': 'Falta el número de la unidad.',
-  'ApartmentImport.NumberTooLong': 'El número de la unidad supera los 50 caracteres.',
+  'ApartmentImport.NumberInvalid':
+    'El número de la unidad debe ser un entero entre 1 y 32767, sin letras ni guiones. Si la letra identifica la unidad, va en la torre.',
   'ApartmentImport.TowerTooLong': 'La torre supera los 50 caracteres.',
   'ApartmentImport.TowerNotAllowed':
     'La torre no está entre las que declara el conjunto. Revisa la lista en Mi Conjunto → Configuración.',

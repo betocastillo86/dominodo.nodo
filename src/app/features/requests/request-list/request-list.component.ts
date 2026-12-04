@@ -184,7 +184,7 @@ export class RequestListComponent {
       map((items) =>
         items.map((a) => ({
           value: a.id,
-          label: a.tower ? `${a.tower} · ${a.number}` : a.number,
+          label: a.tower ? `${a.tower} · ${a.number}` : `${a.number}`,
         })),
       ),
     );
@@ -209,7 +209,7 @@ export class RequestListComponent {
       .getById(id)
       .pipe(
         map((a) =>
-          a ? { value: a.id, label: a.tower ? `${a.tower} · ${a.number}` : a.number } : null,
+          a ? { value: a.id, label: a.tower ? `${a.tower} · ${a.number}` : `${a.number}` } : null,
         ),
       );
 

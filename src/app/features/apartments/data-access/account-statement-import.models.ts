@@ -127,7 +127,7 @@ export const ACCOUNT_STATEMENT_COLUMNS: readonly AccountStatementColumnHelp[] = 
   {
     name: 'apto',
     required: 'Sí',
-    rule: 'El número de la unidad, sin la torre: 101, no A-101. Junto con la torre debe existir en el conjunto.',
+    rule: 'El número de la unidad, sin la torre: 101, no A-101. Un entero entre 1 y 32767 (0101 se lee como 101). Junto con la torre debe existir en el conjunto.',
   },
   {
     name: 'en_mora',
@@ -165,7 +165,8 @@ const ISSUE_TEXT: Record<string, string> = {
   // Row-level.
   'AccountStatementImport.ApartmentRequired':
     'Falta la unidad: la columna "apto" está vacía. Escribe el número sin la torre, por ejemplo 101.',
-  'AccountStatementImport.NumberTooLong': 'El número de la unidad supera los 50 caracteres.',
+  'AccountStatementImport.NumberInvalid':
+    'El número de la unidad debe ser un entero entre 1 y 32767, sin letras ni guiones, por ejemplo 101.',
   'AccountStatementImport.TowerTooLong': 'La torre supera los 50 caracteres.',
   'AccountStatementImport.ApartmentNotFound':
     'La unidad no existe en el conjunto. Esta carga solo actualiza unidades existentes; revisa cómo está escrita o créala con la carga masiva de apartamentos.',

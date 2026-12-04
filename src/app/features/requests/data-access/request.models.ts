@@ -137,7 +137,7 @@ export interface RequestParticipantUserDto {
 export interface RequestParticipantApartmentDto {
   id: string;
   tower: string | null;
-  number: string;
+  number: number;
 }
 
 export interface RequestParticipantDto {

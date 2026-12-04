@@ -129,7 +129,7 @@ export interface EventRegistrationEvent {
 export interface EventRegistrationApartment {
   id: string;
   tower: string | null;
-  number: string;
+  number: number;
 }
 
 /** `GET /events/{id}/registrations` row (EventRegistrationDto). */

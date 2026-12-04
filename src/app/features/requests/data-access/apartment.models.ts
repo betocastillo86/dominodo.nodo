@@ -7,7 +7,7 @@ export interface ApartmentDto {
   id: string;
   tenantId: string;
   tower: string | null;
-  number: string;
+  number: number;
   type: string;
   status: string;
 }

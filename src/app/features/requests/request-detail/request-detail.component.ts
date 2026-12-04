@@ -648,7 +648,7 @@ export class RequestDetailComponent {
 
   /** `Torre · Número` when the apartment has a tower, otherwise just the number. */
   apartmentLabel(apartment: RequestParticipantApartmentDto): string {
-    return apartment.tower ? `${apartment.tower} · ${apartment.number}` : apartment.number;
+    return apartment.tower ? `${apartment.tower} · ${apartment.number}` : `${apartment.number}`;
   }
 
   /**

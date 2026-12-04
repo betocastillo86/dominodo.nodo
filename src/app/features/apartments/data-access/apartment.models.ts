@@ -60,7 +60,7 @@ export interface ApartmentDto {
   id: string;
   tenantId: string;
   tower: string | null;
-  number: string;
+  number: number;
   type: ApartmentType;
   status: ApartmentStatus;
   /** Null while the unit has never received one — not the same as a zeroed statement. */
@@ -87,7 +87,7 @@ export interface ApartmentDetailDto {
   id: string;
   tenantId: string;
   tower: string | null;
-  number: string;
+  number: number;
   type: ApartmentType;
   status: ApartmentStatus;
   /** Free-form string; the API does not parse it as JSON. */
@@ -112,7 +112,7 @@ export interface ApartmentDetailDto {
  * is safe.
  */
 export interface UpdateApartmentRequest {
-  number: string;
+  number: number;
   type: ApartmentType;
   tower: string | null;
   attributes: string | null;
@@ -256,9 +256,9 @@ export const RELATION_BADGE: Record<ResidentRelationType, string> = {
 /** Display label for an apartment: "Torre A · 101", or just "101" without a tower. */
 export function apartmentLabel(apartment: {
   tower: string | null;
-  number: string;
+  number: number;
 }): string {
-  return apartment.tower ? `${apartment.tower} · ${apartment.number}` : apartment.number;
+  return apartment.tower ? `${apartment.tower} · ${apartment.number}` : `${apartment.number}`;
 }
 
 const MONEY = new Intl.NumberFormat('es-CO', {

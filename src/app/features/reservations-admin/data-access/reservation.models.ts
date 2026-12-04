@@ -83,7 +83,7 @@ export interface ReservationSort {
 export interface ReservationApartmentDto {
   id: string;
   tower: string | null;
-  number: string;
+  number: number;
 }
 
 /** Row shape returned by `GET /reservations` (`OperationsReservationDto`). */

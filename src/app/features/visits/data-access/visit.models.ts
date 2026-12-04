@@ -40,7 +40,7 @@ export const VISIT_STATUS_BADGE: Record<VisitStatus, string> = {
 export interface VisitApartmentDto {
   id: string;
   tower: string | null;
-  number: string;
+  number: number;
 }
 
 /** Row of `GET /visits` (`VisitDto`). */
