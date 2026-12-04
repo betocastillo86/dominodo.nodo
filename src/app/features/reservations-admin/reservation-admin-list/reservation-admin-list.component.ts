@@ -28,7 +28,6 @@ import { apartmentLabel } from '../../apartments/data-access/apartment.models';
 import {
   formatDay,
   instantToReportDay,
-  todayInReportZone,
   toFromUtc,
   toToUtc,
 } from '../../dashboard/data-access/date-range';
@@ -49,8 +48,8 @@ import {
 } from '../data-access/reservation.models';
 import {
   NO_DATE_FILTERS,
+  RESERVATION_CREATED_SORT,
   RESERVATION_TODAY_VIEWS,
-  RESERVATION_WINDOW_SORT,
   ReservationTodayView,
   todayViewDates,
   todayViewSort,
@@ -62,16 +61,16 @@ import { ReservationRespondComponent } from '../reservation-respond/reservation-
 import { ReservationStatusSelectComponent } from '../reservation-status-select/reservation-status-select.component';
 
 /**
- * Admin reservations list: upcoming bookings across every area, soonest first,
- * each answerable in place — the "Estado" cell is a select
+ * Admin reservations list: bookings across every area, the most recently
+ * requested first, each answerable in place — the "Estado" cell is a select
  * (`ReservationStatusSelectComponent`), and picking a state opens
  * `ReservationRespondComponent`, the dialog this screen shares with the detail,
  * already on that state. There is no separate "responder" button: the column
  * that SHOWS the state is the one that changes it.
  *
- * Defaults to "desde hoy" on the reservation WINDOW (`sortBy=StartDate`,
- * `fromUtc`), never the creation date — an admin who clears the "desde" filter
- * can still look back at past bookings.
+ * Defaults to no date filter, sorted by creation date (`sortBy=CreatedDate`,
+ * newest first), so what just came in is on top whatever day it books. The
+ * "desde"/"hasta" fields still narrow by the reservation WINDOW.
  */
 @Component({
   selector: 'app-reservation-admin-list',
@@ -152,10 +151,10 @@ export class ReservationAdminListComponent {
    * "Solicitada" headers. A quick view resets it to the order it is about, so
    * the arrow always tells the truth about the rows.
    */
-  readonly sort = signal<TableSort>(toTableSort(RESERVATION_WINDOW_SORT));
+  readonly sort = signal<TableSort>(toTableSort(RESERVATION_CREATED_SORT));
 
   /** `yyyy-MM-dd` in the conjunto's reporting zone — never the browser's own. */
-  readonly fromControl = new FormControl(todayInReportZone(), { nonNullable: true });
+  readonly fromControl = new FormControl('', { nonNullable: true });
   readonly toControl = new FormControl('', { nonNullable: true });
   readonly amenityControl = new FormControl('', { nonNullable: true });
   readonly statusControl = new FormControl<ReservationStatus | ''>('', { nonNullable: true });
@@ -337,12 +336,12 @@ export class ReservationAdminListComponent {
     this.quickView.set(next);
 
     // Back to the screen's own default when the shortcut is switched off:
-    // from today, open-ended.
-    const [from, to] = next ? todayViewWindow(next) : [todayInReportZone(), ''];
+    // no date window, newest request first.
+    const [from, to] = next ? todayViewWindow(next) : ['', ''];
 
     this.fromControl.setValue(from, { emitEvent: false });
     this.toControl.setValue(to, { emitEvent: false });
-    this.sort.set(toTableSort(next ? todayViewSort(next) : RESERVATION_WINDOW_SORT));
+    this.sort.set(toTableSort(next ? todayViewSort(next) : RESERVATION_CREATED_SORT));
     this.reload(1);
   }
 
