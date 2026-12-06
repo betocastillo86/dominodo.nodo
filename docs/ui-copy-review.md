@@ -117,7 +117,7 @@ Pantallas a página completa, sin menú, cuando el usuario no puede entrar al po
 | `Vista de listado` | Tooltip del botón de tabla. | `request-list.component.html:8` |
 | `Vista de tablero` | Tooltip del botón de tablero. | `request-list.component.html:18` |
 | `Buscar por código o título…` | Texto de ejemplo del buscador. | `request-list.component.html:42` |
-| `Todos los estados` | Primera opción del filtro de estado (sin filtrar). Le siguen `Nuevo`, `En progreso`, `Resuelto`, `Cerrado`. | `request-list.component.html:49-53` |
+| `Todos los estados` | Placeholder del selector múltiple de estado cuando no hay ninguno marcado (sin filtrar, incluye cerrados). Opciones: `Nuevo`, `En progreso`, `Resuelto`, `Cerrado`; por defecto vienen marcados todos menos `Cerrado`. | `request-list.component.html:48-52` |
 | `Todas las prioridades` | Primera opción del filtro de prioridad. Le siguen `Alta`, `Media`, `Baja`. | `request-list.component.html:58-61` |
 | `Buscar por apartamento` | Texto de ejemplo del filtro de apartamento (busca mientras se escribe). | `request-list.component.html:68` |
 | `Quitar filtro de apartamento` | Etiqueta accesible de la «x» que borra ese filtro. | `request-list.component.html:69` |

@@ -45,13 +45,11 @@
             </div>
           </div>
           <div class="col-12 col-sm-6 col-lg-3">
-            <select class="form-select" [formControl]="statusControl">
-              <option value="">Todos los estados</option>
-              <option value="New">Nuevo</option>
-              <option value="InProgress">En progreso</option>
-              <option value="Resolved">Resuelto</option>
-              <option value="Closed">Cerrado</option>
-            </select>
+            <app-multi-select
+              [formControl]="statusControl"
+              [options]="statusOptions"
+              placeholder="Todos los estados"
+            />
           </div>
           <div class="col-12 col-sm-6 col-lg-3">
             <select class="form-select" [formControl]="priorityControl">

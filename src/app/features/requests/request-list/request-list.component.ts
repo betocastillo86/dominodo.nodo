@@ -59,6 +59,23 @@ const DEFAULT_SORT_DIR: 'asc' | 'desc' = 'desc';
 /** Sort keys the table actually offers; anything else in the URL falls back to the default. */
 const SORT_KEYS: readonly RequestSortBy[] = ['Date', 'Priority', 'Updates', 'Participants'];
 
+/**
+ * The default status selection, kept out of the URL: everything but Closed —
+ * closed requests are history and would otherwise crowd the list.
+ */
+const OPEN_STATUSES: readonly RequestStatus[] = BOARD_STATUSES.filter((s) => s !== 'Closed');
+
+/**
+ * URL marker for an emptied status selection, i.e. "every status, Closed
+ * included". An absent `statuses` already means the default above.
+ */
+const ALL_STATUSES = 'All';
+
+/** Same members regardless of order. */
+function sameSet(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((v) => b.includes(v));
+}
+
 /** Writes a value restored from the URL into a control without echoing it back. */
 function setSilently<T>(control: FormControl<T>, value: T): void {
   if (control.value !== value) {
@@ -161,7 +178,8 @@ export class RequestListComponent {
 
   // ── Filter controls ──────────────────────────────────────────────────────
   readonly searchControl = new FormControl('', { nonNullable: true });
-  readonly statusControl = new FormControl<RequestStatus | ''>('', { nonNullable: true });
+  /** Selected statuses → sent as repeated `statuses` (the API ORs them). Empty = all. */
+  readonly statusControl = new FormControl<string[]>([...OPEN_STATUSES], { nonNullable: true });
   readonly priorityControl = new FormControl<RequestPriority | ''>('', { nonNullable: true });
   /** Selected category ids → sent as repeated `categoryIds` (the API ORs them). */
   readonly categoryControl = new FormControl<string[]>([], { nonNullable: true });
@@ -169,6 +187,11 @@ export class RequestListComponent {
   readonly apartmentControl = new FormControl<string | null>(null);
   /** Holds the selected resident's userId → sent as `participantUserId`. */
   readonly residentControl = new FormControl<string | null>(null);
+
+  readonly statusOptions: readonly MultiSelectOption[] = BOARD_STATUSES.map((s) => ({
+    value: s,
+    label: STATUS_LABEL[s],
+  }));
 
   /** Active categories, loaded once; the list is small and stable. */
   readonly categoryOptions = toSignal(
@@ -308,8 +331,12 @@ export class RequestListComponent {
       .subscribe((value) => this.patchQuery({ search: value.trim() || null }));
 
     this.statusControl.valueChanges
-      .pipe(distinctUntilChanged(), takeUntilDestroyed())
-      .subscribe((value) => this.patchQuery({ status: value || null }));
+      .pipe(takeUntilDestroyed())
+      .subscribe((value) =>
+        this.patchQuery({
+          statuses: sameSet(value, OPEN_STATUSES) ? null : value.length ? value : ALL_STATUSES,
+        }),
+      );
 
     this.priorityControl.valueChanges
       .pipe(distinctUntilChanged(), takeUntilDestroyed())
@@ -349,7 +376,7 @@ export class RequestListComponent {
   clearFilters(): void {
     this.patchQuery({
       search: null,
-      status: null,
+      statuses: null,
       priority: null,
       categoryIds: null,
       apartmentId: null,
@@ -388,7 +415,14 @@ export class RequestListComponent {
   /** URL → controls → fetch. Controls are written silently; only the URL reloads. */
   private applyParams(params: ParamMap): void {
     const search = params.get('search') ?? '';
-    const status = asKeyOf<RequestStatus>(params.get('status'), STATUS_LABEL);
+    const statusParams = params.getAll('statuses');
+    const knownStatuses = statusParams.filter((s): s is RequestStatus => s in STATUS_LABEL);
+    // Nothing usable in the URL means the default; the marker means all (sent as no filter).
+    const statuses: RequestStatus[] = statusParams.includes(ALL_STATUSES)
+      ? []
+      : knownStatuses.length
+        ? knownStatuses
+        : [...OPEN_STATUSES];
     const priority = asKeyOf<RequestPriority>(params.get('priority'), PRIORITY_LABEL);
     const categoryIds = params.getAll('categoryIds');
     const apartmentId = params.get('apartmentId');
@@ -403,7 +437,9 @@ export class RequestListComponent {
     if (this.searchControl.value.trim() !== search) {
       setSilently(this.searchControl, search);
     }
-    setSilently(this.statusControl, status);
+    if (!sameSet(this.statusControl.value, statuses)) {
+      this.statusControl.setValue(statuses, { emitEvent: false });
+    }
     setSilently(this.priorityControl, priority);
     this.categoryControl.setValue(categoryIds, { emitEvent: false });
     setSilently(this.apartmentControl, apartmentId);
@@ -413,7 +449,7 @@ export class RequestListComponent {
     this.view.set(view);
     this.appliedFilters.set({
       search,
-      status,
+      statuses: statusParams.join(',') || null,
       priority,
       categoryIds: categoryIds.join(',') || null,
       apartmentId,
@@ -443,7 +479,7 @@ export class RequestListComponent {
     this.service.list(
       page,
       this.pageSize,
-      status ? [status] : [],
+      statuses,
       categoryIds,
       priority || null,
       search,
