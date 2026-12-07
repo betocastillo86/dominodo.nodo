@@ -19,13 +19,17 @@ import {
   ResidentDto,
 } from '../../apartments/data-access/apartment.models';
 import { todayInReportZone } from '../../dashboard/data-access/date-range';
-import type { AmenityAvailabilitySlot } from '../../reservations/data-access/reservation-availability.models';
+import type {
+  AmenityAvailabilityDay,
+  AmenityAvailabilitySlot,
+} from '../../reservations/data-access/reservation-availability.models';
 import {
   formatCurrencyCOP,
   formatLongDate,
   formatSlotWindow,
   formatTimeOfDay,
 } from '../../reservations/data-access/reservation-format';
+import { wholeDayWindows } from '../../reservations/data-access/whole-day-windows';
 import type {
   AmenityDetail,
   AmenityListItem,
@@ -242,7 +246,7 @@ export class ReservationAdminCreateComponent {
     initialValue: this.form.controls.date.value,
   });
 
-  readonly slots = toSignal(
+  private readonly day = toSignal(
     combineLatest([
       this.form.controls.amenityId.valueChanges.pipe(startWith(this.form.controls.amenityId.value)),
       this.form.controls.date.valueChanges.pipe(startWith(this.form.controls.date.value)),
@@ -253,20 +257,39 @@ export class ReservationAdminCreateComponent {
         this.slotsError.set(null);
       }),
       switchMap(([amenityId, date]) => {
-        if (!amenityId || !date) return of<AmenityAvailabilitySlot[]>([]);
+        if (!amenityId || !date) return of(null);
         this.slotsLoading.set(true);
         return this.service.getDayAvailability(amenityId, date).pipe(
-          map((availability) => availability.days.find((d) => d.date === date)?.slots ?? []),
+          map((availability) => availability.days.find((d) => d.date === date) ?? null),
           catchError((error: HttpErrorResponse) => {
             this.slotsError.set(toMessage(error));
-            return of<AmenityAvailabilitySlot[]>([]);
+            return of(null);
           }),
           finalize(() => this.slotsLoading.set(false)),
         );
       }),
     ),
-    { initialValue: [] as AmenityAvailabilitySlot[] },
+    { initialValue: null as AmenityAvailabilityDay | null },
   );
+
+  /**
+   * Non-null when the area takes one booking a day: the day's free time merged
+   * into its full window(s), the same offer the resident screen makes.
+   */
+  readonly wholeDayWindows = computed(() => {
+    const day = this.day();
+    const policy = this.amenity()?.policy;
+    return day && policy ? wholeDayWindows(day, policy) : null;
+  });
+
+  /**
+   * The chips. A one-a-day area with nothing free still shows its greyed
+   * slots, so the "ya hay una reserva ese día" tooltip says why.
+   */
+  readonly slots = computed<AmenityAvailabilitySlot[]>(() => {
+    const whole = this.wholeDayWindows();
+    return whole?.length ? whole : (this.day()?.slots ?? []);
+  });
 
   readonly dateLabel = computed(() => {
     const date = this.date();

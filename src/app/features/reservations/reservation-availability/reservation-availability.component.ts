@@ -31,6 +31,7 @@ import {
 } from '../data-access/payment-proof-window';
 import { ReservationAvailabilityService } from '../data-access/reservation-availability.service';
 import { toBookingFailure } from '../data-access/reservation-errors';
+import { wholeDayWindows } from '../data-access/whole-day-windows';
 import {
   formatCurrencyCOP,
   formatInstant,
@@ -41,6 +42,7 @@ import {
 } from '../data-access/reservation-format';
 import {
   AmenityAvailability,
+  AmenityAvailabilityDay,
   AmenityAvailabilitySlot,
   AmenityDetail,
   AmenityPhoto,
@@ -525,14 +527,47 @@ export class ReservationAvailabilityComponent implements OnInit {
     return map;
   });
 
-  readonly selectedDaySlots = computed<AmenityAvailabilitySlot[]>(() => {
+  private readonly selectedDay = computed<AmenityAvailabilityDay | null>(() => {
     const date = this.selectedDate();
-    const availability = this.availability();
-    if (!date || !availability) return [];
-    return availability.days.find((day) => day.date === date)?.slots ?? [];
+    return this.availability()?.days.find((day) => day.date === date) ?? null;
   });
 
-  readonly hasFreeSlots = computed(() => this.selectedDaySlots().some((slot) => slot.isAvailable));
+  readonly selectedDaySlots = computed<AmenityAvailabilitySlot[]>(
+    () => this.selectedDay()?.slots ?? [],
+  );
+
+  /**
+   * Non-null when the area takes one booking a day: the day's free time merged
+   * into the full window(s) instead of hour-by-hour chips — whoever books first
+   * takes the whole day, so the hour is not the resident's choice to make.
+   */
+  readonly wholeDayWindows = computed<AmenityAvailabilitySlot[] | null>(() => {
+    const day = this.selectedDay();
+    const policy = this.amenity()?.policy;
+    return day && policy ? wholeDayWindows(day, policy) : null;
+  });
+
+  /** What the day panel offers: the whole-day window(s), or the area's slots. */
+  readonly dayOptions = computed<AmenityAvailabilitySlot[]>(
+    () => this.wholeDayWindows() ?? this.selectedDaySlots(),
+  );
+
+  readonly hasFreeSlots = computed(() => this.dayOptions().some((slot) => slot.isAvailable));
+
+  /** Chips only when there is a choice to make; a lone whole-day window is just stated. */
+  readonly showsSlotChips = computed(() => {
+    const whole = this.wholeDayWindows();
+    return !whole || whole.length > 1;
+  });
+
+  /**
+   * The window the booking will be made for. A one-a-day area with a single
+   * free window needs no tap to pick it — it is the only answer there is.
+   */
+  readonly chosenSlot = computed<AmenityAvailabilitySlot | null>(() => {
+    const whole = this.wholeDayWindows();
+    return this.selectedSlot() ?? (whole?.length === 1 ? whole[0] : null);
+  });
 
   readonly selectedDayOwnReservations = computed<MyReservation[]>(() => {
     const date = this.selectedDate();
@@ -678,7 +713,8 @@ export class ReservationAvailabilityComponent implements OnInit {
     if (!day) return;
 
     this.selectedDate.set(preselection.date);
-    if (!preselection.time) return;
+    // A one-a-day area is booked by the day: the link's hour picks nothing.
+    if (!preselection.time || this.wholeDayWindows()) return;
 
     const slot = day.slots.find((s) => s.startsAtLocal.slice(0, 5) === preselection.time);
     if (!slot) {
@@ -835,7 +871,7 @@ export class ReservationAvailabilityComponent implements OnInit {
   }
 
   openConfirm(tpl: TemplateRef<unknown>): void {
-    if (!this.selectedSlot()) return;
+    if (!this.chosenSlot()) return;
     this.bookingError.set(null);
     this.attendees.set(1);
     // Scrollable as well as centered: on a 360×640 screen the details, the
@@ -855,7 +891,7 @@ export class ReservationAvailabilityComponent implements OnInit {
 
   confirmBooking(): void {
     const amenityId = this.amenityId;
-    const slot = this.selectedSlot();
+    const slot = this.chosenSlot();
     if (!amenityId || !slot || !this.attendeesValid() || this.booking()) return;
 
     this.booking.set(true);

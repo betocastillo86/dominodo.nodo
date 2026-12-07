@@ -132,6 +132,9 @@
         } @else if (slots().length === 0) {
           <p class="text-secondary mb-0">El área no abre el {{ dateLabel() }}.</p>
         } @else {
+          @if (wholeDayWindows()?.length) {
+            <p class="text-secondary small mb-2">Esta área se reserva por día completo.</p>
+          }
           <div class="d-flex flex-wrap gap-2" role="group" aria-label="Horarios disponibles">
             @for (slot of slots(); track slot.startsAtUtc) {
               <button

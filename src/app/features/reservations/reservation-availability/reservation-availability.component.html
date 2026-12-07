@@ -217,32 +217,47 @@
                     }
 
                     @if (selectedDaySlots().length) {
-                      @if (hasFreeSlots()) {
+                      @if (wholeDayWindows(); as windows) {
+                        <!-- One booking a day: the first one takes the whole day,
+                             so the hour is not asked — the free window is. -->
+                        @if (windows.length === 1) {
+                          <p class="text-secondary small mb-1">
+                            Esta área se reserva por día completo. Tu reserva cubre:
+                          </p>
+                          <p class="fs-3 fw-bold mb-0">{{ formatSlot(windows[0]) }}</p>
+                        } @else if (windows.length > 1) {
+                          <p class="text-secondary small">
+                            Esta área se reserva por día completo. Elige la franja disponible:
+                          </p>
+                        }
+                      } @else if (hasFreeSlots()) {
                         <p class="text-secondary small">Elige el horario que quieres reservar:</p>
                       }
 
-                      <div class="d-flex flex-wrap gap-2">
-                        @for (slot of selectedDaySlots(); track slot.startsAtUtc) {
-                          <button
-                            type="button"
-                            class="slot-chip rounded px-3"
-                            [disabled]="!slot.isAvailable"
-                            [class.bg-success]="isSelected(slot)"
-                            [class.text-white]="isSelected(slot)"
-                            [class.bg-success-lt]="slot.isAvailable && !isSelected(slot)"
-                            [class.text-success]="slot.isAvailable && !isSelected(slot)"
-                            [class.bg-secondary-lt]="!slot.isAvailable"
-                            [class.text-secondary]="!slot.isAvailable"
-                            [attr.aria-pressed]="isSelected(slot)"
-                            (click)="selectSlot(slot)"
-                          >
-                            @if (isSelected(slot)) {
-                              <tabler-icon name="check" class="me-1"></tabler-icon>
-                            }
-                            {{ formatSlot(slot) }}
-                          </button>
-                        }
-                      </div>
+                      @if (showsSlotChips()) {
+                        <div class="d-flex flex-wrap gap-2">
+                          @for (slot of dayOptions(); track slot.startsAtUtc) {
+                            <button
+                              type="button"
+                              class="slot-chip rounded px-3"
+                              [disabled]="!slot.isAvailable"
+                              [class.bg-success]="isSelected(slot)"
+                              [class.text-white]="isSelected(slot)"
+                              [class.bg-success-lt]="slot.isAvailable && !isSelected(slot)"
+                              [class.text-success]="slot.isAvailable && !isSelected(slot)"
+                              [class.bg-secondary-lt]="!slot.isAvailable"
+                              [class.text-secondary]="!slot.isAvailable"
+                              [attr.aria-pressed]="isSelected(slot)"
+                              (click)="selectSlot(slot)"
+                            >
+                              @if (isSelected(slot)) {
+                                <tabler-icon name="check" class="me-1"></tabler-icon>
+                              }
+                              {{ formatSlot(slot) }}
+                            </button>
+                          }
+                        </div>
+                      }
 
                       @if (!hasFreeSlots()) {
                         <p class="text-secondary small mt-3 mb-0">
@@ -252,14 +267,18 @@
 
                       <!-- The action sits right under the chips, so the tap that
                            selects and the tap that books are a thumb apart. -->
-                      @if (selectedSlot(); as slot) {
+                      @if (chosenSlot(); as slot) {
                         <div class="d-grid mt-3" #bookAction>
                           <button
                             type="button"
                             class="btn btn-primary book-btn"
                             (click)="openConfirm(confirmTpl)"
                           >
-                            Reservar {{ formatSlot(slot) }}
+                            @if (wholeDayWindows()?.length === 1) {
+                              Reservar el día completo
+                            } @else {
+                              Reservar {{ formatSlot(slot) }}
+                            }
                           </button>
                         </div>
                       }
@@ -366,7 +385,7 @@
 
   <div class="modal-body">
     @if (amenity(); as amenity) {
-      @if (selectedSlot(); as slot) {
+      @if (chosenSlot(); as slot) {
         <dl class="row mb-3 small">
           <dt class="col-4 text-secondary fw-normal">Área</dt>
           <dd class="col-8 mb-2">{{ amenity.name }}</dd>

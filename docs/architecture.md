@@ -495,6 +495,13 @@ confirm, read the code — because a resident on a phone should never wonder whi
   `startsAtUtc`/`endsAtUtc` verbatim is therefore the only shape the server is guaranteed to accept;
   the client never composes a window of its own, and never offers a longer one (`MaxHours` would need
   contiguity logic the availability payload does not describe).
+- **Except an area that takes one booking a day** (`policy.allowsMultiplePerDay` off): the first
+  booking takes the whole day, so the hour is not asked. `data-access/whole-day-windows.ts` merges the
+  day's consecutive FREE slots into the full window — never across two opening tramos
+  (`Reservation.OutsideOpeningHours`) — and that window is what is booked. Usually there is one and the
+  panel just states it; a past hour or an administrative block can leave several, shown as chips. A
+  merged window longer than `maxHours` (`Reservation.DurationTooLong`) falls back to the plain slots.
+  The staff "Nueva reserva" screen makes the same offer.
 - **`attendees` is asked for, not assumed.** The API requires 1..`MaxOccupancy`, and the aforo caps
   *declared attendees* — a booking takes the whole area regardless, it does not compete for seats.
 - **The confirmation says whether the booking will be born `Pending`.** A booking is `Confirmed`
