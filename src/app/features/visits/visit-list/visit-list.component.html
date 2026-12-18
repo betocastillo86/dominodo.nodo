@@ -75,3 +75,18 @@
     (pageChange)="onPageChange($event)"
   />
 </div>
+
+<ng-template #visitorCell let-v>
+  <span class="d-inline-flex align-items-center gap-2">
+    @if (validToday(v)) {
+      @let label = enteredToday(v) ? 'Vigente hoy · ya ingresó' : 'Vigente hoy';
+      <span
+        class="status-dot status-dot-animated status-red"
+        [attr.title]="label"
+        [attr.aria-label]="label"
+        role="img"
+      ></span>
+    }
+    <a [routerLink]="detailLink(v)">{{ displayName(v) }}</a>
+  </span>
+</ng-template>

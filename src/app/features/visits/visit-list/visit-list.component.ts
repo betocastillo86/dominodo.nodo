@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,7 +23,11 @@ import {
   SearchSelectResolveFn,
 } from '../../../shared/ui/search-select/search-select.component';
 import { apartmentLabel } from '../../apartments/data-access/apartment.models';
-import { formatDay, instantToReportDay } from '../../dashboard/data-access/date-range';
+import {
+  formatDay,
+  instantToReportDay,
+  todayInReportZone,
+} from '../../dashboard/data-access/date-range';
 import { formatInstant } from '../../reservations/data-access/reservation-format';
 import { ApartmentOptionsService } from '../../reservations-admin/data-access/apartment-options.service';
 import {
@@ -87,12 +98,21 @@ export class VisitListComponent {
       .getById(id)
       .pipe(map((a) => (a ? { value: a.id, label: apartmentLabel(a) } : null)));
 
+  private readonly visitorCell = viewChild<TemplateRef<{ $implicit: VisitDto }>>('visitorCell');
+
+  /**
+   * The report-zone day the current page was loaded on — refreshed on every
+   * reload so a tab left open past midnight stops flagging yesterday's entries.
+   */
+  private today = todayInReportZone();
+
   readonly columns = computed<readonly TableColumn<VisitDto>[]>(() => [
     {
       header: 'Visitante',
       value: (v) => visitDisplayName(v),
       class: 'fw-medium',
       link: (v) => this.detailLink(v),
+      cellTemplate: this.visitorCell(),
     },
     { header: 'Documento', value: (v) => v.visitorDocument ?? '—', class: 'text-nowrap' },
     { header: 'Placa', value: (v) => v.vehiclePlate ?? '—', class: 'text-nowrap' },
@@ -156,6 +176,22 @@ export class VisitListComponent {
     this.reload(1);
   }
 
+  readonly displayName = visitDisplayName;
+
+  /**
+   * Whether the visit may enter today: its validity range covers today's
+   * report-zone day (-05:00), and it was not disabled. Days are `yyyy-MM-dd`,
+   * so plain string comparison orders them.
+   */
+  validToday(v: VisitDto): boolean {
+    return v.status !== 'Disabled' && v.validFrom <= this.today && this.today <= v.validUntil;
+  }
+
+  /** Whether the visitor was already checked in today. */
+  enteredToday(v: VisitDto): boolean {
+    return !!v.lastEnteredAtUtc && instantToReportDay(v.lastEnteredAtUtc) === this.today;
+  }
+
   private rangeLabel(v: VisitDto): string {
     return v.validFrom === v.validUntil
       ? formatDay(v.validFrom)
@@ -163,6 +199,7 @@ export class VisitListComponent {
   }
 
   private reload(page: number): void {
+    this.today = todayInReportZone();
     this.service.list(
       {
         kind: this.kindControl.value || null,
